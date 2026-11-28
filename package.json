@@ -7,7 +7,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kunwen01/mixed-md-editor.git"
+    "url": "git+https://github.com/kunwen01/mixed-md-editor-vscode.git"
   },
   "icon": "media/icon.png",
   "engines": {
