@@ -1,0 +1,150 @@
+{
+  "name": "mixed-md-editor",
+  "displayName": "Mixed Markdown Editor",
+  "description": "在一个文件中混排编辑 Markdown、Python、HTML、CSV、SVG 与服务端脚本，内置换编辑器预览；可直接渲染 .html 网页，并只读查看 Word / Excel 文件。",
+  "version": "0.1.28",
+  "publisher": "kunwen01",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kunwen01/mixed-md-editor.git"
+  },
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "markdown",
+    "mixed",
+    "python",
+    "svg",
+    "notebook",
+    "office",
+    "docx",
+    "xlsx",
+    "html"
+  ],
+  "main": "./extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onCustomEditor:mixedEditor.editor",
+    "onCommand:mixedEditor.open",
+    "onCustomEditor:officeViewer.editor",
+    "onCommand:officeViewer.open"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "扩展会调用本地 Python 和脚本命令。"
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "mixedEditor.editor",
+        "displayName": "Mixed Markdown Editor",
+        "selector": [
+          {
+            "filenamePattern": "*.mix.md"
+          },
+          {
+            "filenamePattern": "*.mixed.md"
+          },
+          {
+            "filenamePattern": "*.mixed"
+          },
+          {
+            "filenamePattern": "*.mmd"
+          },
+          {
+            "filenamePattern": "*.html"
+          },
+          {
+            "filenamePattern": "*.htm"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "officeViewer.editor",
+        "displayName": "Office Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.docx"
+          },
+          {
+            "filenamePattern": "*.xlsx"
+          },
+          {
+            "filenamePattern": "*.xls"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "mixedEditor.open",
+        "title": "使用混合编辑器打开",
+        "category": "Mixed Editor",
+        "icon": "media/command-icon.png"
+      },
+      {
+        "command": "officeViewer.open",
+        "title": "使用 Office 查看器打开",
+        "category": "Office Viewer"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "mixedEditor.open",
+          "when": "resourceLangId == markdown || resourceExtname =~ /^\\.html?$/",
+          "group": "navigation"
+        },
+        {
+          "command": "officeViewer.open",
+          "when": "resourceExtname =~ /\\.(docx|xlsx|xls)$/",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "mixedEditor.open",
+          "when": "resourceLangId == markdown || resourceExtname =~ /^\\.html?$/",
+          "group": "navigation"
+        },
+        {
+          "command": "officeViewer.open",
+          "when": "resourceExtname =~ /\\.(docx|xlsx|xls)$/",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Mixed Markdown Editor",
+      "properties": {
+        "mixedEditor.pythonPath": {
+          "type": "string",
+          "default": "",
+          "description": "本地 python.exe 的完整路径。留空时自动查找 python / python3 / py。"
+        },
+        "mixedEditor.runtimesFile": {
+          "type": "string",
+          "default": "",
+          "description": "脚本运行时配置文件路径。留空时优先使用工作区根目录的 runtimes.json，否则使用扩展内置配置。"
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "mammoth": "^1.13.0",
+    "xlsx": "^0.18.5"
+  }
+}

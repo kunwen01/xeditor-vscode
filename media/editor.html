@@ -1,0 +1,3799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IDE_ · 混合文档编辑器</title>
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#0a0d13;
+  --panel:#111722;
+  --panel-2:#151d29;
+  --code-bg:#080c12;
+  --border:#243044;
+  --border-soft:#1a2331;
+  --text:#dbe4f0;
+  --muted:#8b98ad;
+  --dim:#5b687c;
+  --accent:#5eead4;
+  --accent-2:#7c9cff;
+  --py:#fbbf24;
+  --html:#fb7185;
+  --csv:#4ade80;
+  --md:#a78bfa;
+  --line-h:22px;
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,"SF Mono",Menlo,monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:var(--sans);
+  background:
+    radial-gradient(1100px 560px at 12% -12%,rgba(94,234,212,.055),transparent 60%),
+    radial-gradient(900px 520px at 92% -6%,rgba(124,156,255,.075),transparent 58%),
+    var(--bg);
+  color:var(--text);
+  overflow:hidden;
+}
+button{font-family:inherit}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#2a3548;border-radius:8px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#36445c;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-corner{background:transparent}
+
+.app{display:flex;flex-direction:column;height:100vh;min-height:0}
+
+/* ===== 顶栏 ===== */
+.topbar{
+  flex:none;
+  display:flex;
+  align-items:center;
+  gap:16px;
+  height:54px;
+  padding:0 18px;
+  border-bottom:1px solid var(--border);
+  background:rgba(13,18,26,.88);
+  backdrop-filter:blur(10px);
+  z-index:6;
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:none}
+.brand-logo{display:block;height:34px;width:114px;object-fit:contain;flex:none}
+.brand-sub{font-size:11.5px;color:var(--dim);letter-spacing:.1em;white-space:nowrap}
+.mode-switch{
+  margin-left:auto;
+  display:flex;
+  gap:2px;
+  padding:3px;
+  background:#0d131c;
+  border:1px solid var(--border);
+  border-radius:9px;
+  flex:none;
+}
+.mode-btn{
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  font-size:12px;
+  padding:5px 15px;
+  border-radius:7px;
+  cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.mode-btn:hover{color:#d7e2f2}
+.mode-btn.active{background:#1d2938;color:#f0f6ff;box-shadow:inset 0 0 0 1px rgba(124,156,255,.28)}
+.topbar-actions{display:flex;align-items:center;gap:8px;flex:none}
+.btn{
+  border:1px solid var(--border);
+  background:#141c28;
+  color:#c3cfe0;
+  font-size:12px;
+  padding:6px 12px;
+  border-radius:8px;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.btn:hover{background:#1a2432;border-color:#31405a;color:#eaf2ff}
+.btn:active{transform:translateY(1px)}
+.btn-accent{background:rgba(94,234,212,.1);border-color:rgba(94,234,212,.36);color:#a7f3e4}
+.btn-accent:hover{background:rgba(94,234,212,.18);border-color:rgba(94,234,212,.55);color:#c9fff6}
+.btn-blue{background:rgba(124,156,255,.1);border-color:rgba(124,156,255,.36);color:#c3d2ff}
+.btn-blue:hover{background:rgba(124,156,255,.18)}
+.btn[disabled]{opacity:.5;cursor:progress}
+.caret{font-size:9px;color:var(--dim)}
+
+.insert-wrap{position:relative}
+.insert-menu{
+  position:absolute;
+  right:0;
+  top:calc(100% + 8px);
+  min-width:176px;
+  padding:6px;
+  background:#141d29;
+  border:1px solid var(--border);
+  border-radius:10px;
+  box-shadow:0 20px 60px rgba(0,0,0,.55);
+  z-index:30;
+  max-height:min(70vh,520px);
+  overflow:auto;
+}
+.insert-menu[hidden]{display:none}
+.insert-label{
+  padding:7px 10px 3px;
+  font-size:9.5px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--dim);
+}
+.insert-sep{height:1px;margin:5px 4px;background:var(--border-soft)}
+.context-menu{position:fixed;top:0;left:0;right:auto;z-index:70;width:max-content;min-width:200px;max-width:min(320px,calc(100vw - 16px))}
+.insert-menu button{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  width:100%;
+  padding:8px 10px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:#c6d2e4;
+  font-size:12.5px;
+  text-align:left;
+  cursor:pointer;
+}
+.insert-menu button:hover{background:#1f2a3a;color:#f0f6ff}
+.menu-hint{
+  margin-left:auto;
+  font-family:var(--mono);
+  font-size:10.5px;
+  color:var(--dim);
+}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#64748b;flex:none}
+.dot-py{background:var(--py)}
+.dot-html{background:var(--html)}
+.dot-csv{background:var(--csv)}
+.dot-md{background:var(--md)}
+.dot-svg{background:#c084fc}
+.dot-raw{background:#94a3b8}
+.dot-script{background:#38bdf8}
+
+/* ===== 工作区 ===== */
+.workspace{flex:1;display:flex;min-height:0;overflow:hidden}
+.pane{display:flex;flex-direction:column;min-width:0;min-height:0}
+.editor-pane{flex:1 1 50%;background:var(--panel);border-right:1px solid var(--border)}
+.preview-pane{flex:1 1 50%;background:var(--bg)}
+.divider{width:1px;background:var(--border);flex:none}
+.app.mode-edit .preview-pane,.app.mode-edit .divider{display:none}
+.app.mode-edit .editor-pane{flex:1 1 100%;border-right:0}
+.app.mode-preview .editor-pane,.app.mode-preview .divider{display:none}
+.app.mode-preview .preview-pane{flex:1 1 100%}
+
+.pane-head{
+  flex:none;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  height:34px;
+  padding:0 14px;
+  border-bottom:1px solid var(--border-soft);
+  background:#0e141e;
+}
+.pane-label{font-size:11.5px;font-weight:600;letter-spacing:.08em;color:#9db0c7}
+.doc-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  max-width:240px;
+  padding:2px 9px;
+  border:1px solid var(--border);
+  border-radius:999px;
+  background:#121a25;
+  color:var(--muted);
+  font-family:var(--sans);
+  font-size:10.5px;
+  line-height:1.5;
+  white-space:nowrap;
+  flex:none;
+  cursor:pointer;
+  transition:border-color .15s,color .15s,background .15s;
+}
+.doc-chip:hover{border-color:#31405a;color:#dfe8f5}
+.doc-chip .doc-dot{width:6px;height:6px;flex:none;border-radius:50%;background:#64748b}
+.doc-chip-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-chip.from-file{color:#a7f3e4;border-color:rgba(94,234,212,.28);background:rgba(94,234,212,.06)}
+.doc-chip.from-file:hover{border-color:rgba(94,234,212,.55);color:#d3fff8}
+.doc-chip.from-file .doc-dot{background:var(--accent);box-shadow:0 0 6px rgba(94,234,212,.55)}
+.doc-chip.from-file::after{content:'↺';font-size:11px;color:var(--accent);opacity:.85}
+.doc-chip.can-return{border-color:rgba(124,156,255,.3);color:#c3d2ff}
+.doc-chip.can-return:hover{border-color:rgba(124,156,255,.55);color:#e3eaff}
+.doc-chip.can-return::after{content:'⇄';font-size:11px;color:var(--accent-2);opacity:.9}
+.pane-hint{font-size:11px;color:var(--dim);font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preview-pane .pane-head{background:#0c1119}
+
+/* ===== 编辑器 ===== */
+.editor-wrap{flex:1;display:flex;min-height:0;position:relative;background:var(--code-bg)}
+.gutter{
+  width:56px;
+  flex:none;
+  overflow:hidden;
+  background:#0b1017;
+  border-right:1px solid var(--border-soft);
+  position:relative;
+}
+.gutter-inner{
+  padding:16px 10px 16px 0;
+  text-align:right;
+  font-family:var(--mono);
+  font-size:12px;
+  line-height:var(--line-h);
+  color:#3d4a5f;
+  will-change:transform;
+}
+.gutter-inner>div{height:var(--line-h)}
+.code-area{flex:1;min-width:0;position:relative}
+.highlight,.code-editor{
+  position:absolute;
+  inset:0;
+  margin:0;
+  padding:16px 20px;
+  border:0;
+  font-family:var(--mono);
+  font-size:13.5px;
+  line-height:var(--line-h);
+  tab-size:4;
+  white-space:pre;
+  letter-spacing:normal;
+  word-spacing:normal;
+}
+.highlight{overflow:hidden;color:#c8d4e6;pointer-events:none}
+.code-editor{
+  width:100%;
+  height:100%;
+  background:transparent;
+  color:transparent;
+  caret-color:#f0f6ff;
+  resize:none;
+  outline:none;
+  overflow:auto;
+  z-index:2;
+  -webkit-text-fill-color:transparent;
+}
+.code-editor::selection{background:rgba(124,156,255,.34);color:transparent;-webkit-text-fill-color:transparent}
+.code-editor::-webkit-scrollbar-thumb{background:#2b384d;border:2px solid transparent;background-clip:content-box}
+
+/* 语法高亮 token */
+.tok-comment{color:#55657d;font-style:italic}
+.tok-str{color:#a7e3a0}
+.tok-kw{color:#c792ea}
+.tok-fn{color:#82aaff}
+.tok-num{color:#f6c177}
+.tok-deco{color:#f0878a}
+.tok-fence{color:#3f9e8f;font-weight:700}
+.tok-lang{color:#5fbfa9;font-style:italic}
+.tok-md-h{color:#7c9cff;font-weight:700}
+.tok-md-mark{color:#5eead4}
+.tok-md-quote{color:#4a6b63}
+.tok-md-hr{color:#334155}
+.tok-code{color:#9fe8dc}
+.tok-bold{color:#eef4ff;font-weight:600}
+.tok-link{color:#8fb0ff}
+.tok-tag{color:#f4879b}
+.tok-attr{color:#f6c177}
+.tok-dim{color:#4d5a6e}
+/* ===== 预览区 ===== */
+.preview-scroll{flex:1;overflow:auto;min-height:0}
+.doc{max-width:900px;margin:0 auto;padding:32px 44px 90px}
+.doc-empty{
+  border:1px dashed var(--border);
+  border-radius:12px;
+  padding:48px 24px;
+  text-align:center;
+  color:var(--dim);
+  font-size:13px;
+}
+
+/* Markdown 渲染 */
+.md-rendered{font-size:15px;line-height:1.78;color:#c6d1e2}
+.md-rendered>:first-child{margin-top:0}
+.md-rendered h1,.md-rendered h2,.md-rendered h3,
+.md-rendered h4,.md-rendered h5,.md-rendered h6{
+  margin:1.4em 0 .55em;
+  color:#eef4ff;
+  line-height:1.35;
+  font-weight:650;
+}
+.md-rendered h1{font-size:27px;letter-spacing:-.01em}
+.md-rendered h2{font-size:21px;padding-bottom:.32em;border-bottom:1px solid var(--border-soft)}
+.md-rendered h3{font-size:17px}
+.md-rendered h4{font-size:15px}
+.md-rendered p{margin:.72em 0;white-space:pre-line}
+.md-rendered ul,.md-rendered ol{margin:.7em 0;padding-left:1.55em}
+.md-rendered li{margin:.28em 0}
+.md-rendered li::marker{color:var(--accent)}
+.md-rendered blockquote{
+  margin:1em 0;
+  padding:.55em 1em;
+  border-left:3px solid rgba(94,234,212,.5);
+  background:rgba(94,234,212,.045);
+  border-radius:0 8px 8px 0;
+  color:#a3b4ca;
+}
+.md-rendered blockquote p{margin:.25em 0}
+.md-rendered code{
+  font-family:var(--mono);
+  font-size:.87em;
+  padding:.12em .42em;
+  border-radius:5px;
+  border:1px solid #263244;
+  background:#18212e;
+  color:#9fe8dc;
+}
+.md-rendered code.raw-inline{
+  display:inline;
+  padding:.14em .46em;
+  border-radius:6px;
+  border:1px solid rgba(94,234,212,.3);
+  background:linear-gradient(180deg,rgba(94,234,212,.14),rgba(94,234,212,.05));
+  color:#c6fff4;
+  font-size:.86em;
+  line-height:1.6;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  box-shadow:0 1px 0 rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.04);
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
+}
+.md-rendered code.raw-inline:hover{
+  border-color:rgba(94,234,212,.55);
+  background:linear-gradient(180deg,rgba(94,234,212,.2),rgba(94,234,212,.09));
+  color:#dbfff9;
+}
+.md-rendered pre{
+  overflow:auto;
+  padding:14px 16px;
+  border-radius:10px;
+  border:1px solid var(--border-soft);
+  background:var(--code-bg);
+}
+.md-rendered pre code{padding:0;border:0;background:transparent;color:#c6d3e6;font-size:12.5px}
+.md-rendered a{color:#8fb0ff;text-decoration:none;border-bottom:1px solid rgba(143,176,255,.32)}
+.md-rendered a:hover{color:#c0d1ff}
+.md-rendered hr{margin:1.7em 0;border:0;border-top:1px solid var(--border)}
+.md-rendered img{max-width:100%;border-radius:8px}
+.md-rendered strong{color:#f0f5ff;font-weight:650}
+.md-rendered table{width:100%;border-collapse:collapse;margin:1em 0;font-size:13.5px}
+.md-rendered th{padding:8px 12px;border:1px solid var(--border-soft);background:#182130;color:#c9d6e8;text-align:left;font-weight:600}
+.md-rendered td{padding:7px 12px;border:1px solid var(--border-soft);color:#b6c3d5}
+.md-table-wrap{overflow:auto;max-width:100%}
+
+/* 无围栏的 Markdown 文本块 */
+.md-block{position:relative;border-radius:10px;transition:box-shadow .15s}
+.md-block:hover{box-shadow:0 0 0 1px var(--border)}
+.md-edit-btn{
+  position:absolute;
+  top:-10px;
+  right:0;
+  padding:3px 10px;
+  font-size:11px;
+  font-family:var(--sans);
+  color:#9fb0c7;
+  background:#161f2c;
+  border:1px solid var(--border);
+  border-radius:6px;
+  cursor:pointer;
+  opacity:0;
+  transform:translateY(-4px);
+  transition:opacity .15s,transform .15s,color .15s;
+}
+.md-block:hover .md-edit-btn{opacity:1;transform:none}
+.md-edit-btn:hover{color:var(--accent);border-color:rgba(94,234,212,.4)}
+.md-block.editing:hover{box-shadow:none}
+.md-block.editing .md-edit-btn{opacity:1;transform:none}
+
+/* ===== 语义块卡片 ===== */
+.block{
+  margin:22px 0;
+  border:1px solid var(--border);
+  border-radius:12px;
+  background:var(--panel);
+  overflow:hidden;
+  box-shadow:0 10px 34px rgba(0,0,0,.2);
+}
+.block-head{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px 14px;
+  border-bottom:1px solid var(--border-soft);
+  background:linear-gradient(180deg,#151d29,#121924);
+  font-size:12px;
+}
+.badge{display:inline-flex;align-items:center;gap:7px;font-weight:600;color:#dfe8f5;letter-spacing:.02em}
+.badge .dot{box-shadow:0 0 10px rgba(255,255,255,.12)}
+.block-meta{font-size:11px;color:var(--dim);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.block-actions{margin-left:auto;display:flex;gap:6px;flex:none}
+.mini-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:4px 10px;
+  border:1px solid var(--border);
+  border-radius:7px;
+  background:#161f2c;
+  color:#aab7ca;
+  font-size:11.5px;
+  cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.mini-btn:hover{background:#1d2838;color:#eaf2ff;border-color:#31405a}
+.mini-btn.active{background:rgba(94,234,212,.1);border-color:rgba(94,234,212,.42);color:#a7f3e4}
+.mini-btn.run{background:rgba(94,234,212,.12);border-color:rgba(94,234,212,.34);color:#a7f3e4}
+.mini-btn.run:hover{background:rgba(94,234,212,.2);color:#d3fff8}
+.mini-btn.run[disabled]{opacity:.55;cursor:progress}
+.mini-btn.run.unavailable{opacity:.55;cursor:not-allowed}
+.mini-btn.run.unavailable:hover{background:#161f2c;border-color:var(--border);color:#aab7ca}
+.mini-btn.delete{color:#f0878a;border-color:rgba(240,135,138,.28)}
+.mini-btn.delete:hover{background:rgba(240,135,138,.12);border-color:rgba(240,135,138,.55);color:#ffb3b5}
+.mini-btn.delete.confirm{background:rgba(248,113,113,.22);border-color:rgba(248,113,113,.7);color:#ffe0e0}
+.block-body{background:var(--panel)}
+.block-body.md-body{background:transparent;padding:16px 18px}
+.block.editing .block-body{padding:0;background:var(--code-bg)}
+
+.code-view{
+  margin:0;
+  max-height:460px;
+  overflow:auto;
+  padding:14px 16px;
+  background:var(--code-bg);
+  font-family:var(--mono);
+  font-size:13px;
+  line-height:1.68;
+  color:#c8d4e6;
+  white-space:pre;
+  tab-size:4;
+}
+.code-view .tok-comment{color:#5a6a82}
+.code-live{position:relative}
+.code-live-view{min-height:120px;overflow:hidden}
+.code-live-input{
+  position:absolute;
+  inset:0;
+  z-index:1;
+  width:100%;
+  height:100%;
+  margin:0;
+  padding:14px 16px;
+  border:0;
+  outline:none;
+  resize:none;
+  background:transparent;
+  color:transparent;
+  -webkit-text-fill-color:transparent;
+  caret-color:#f0f6ff;
+  font-family:var(--mono);
+  font-size:13px;
+  line-height:1.68;
+  tab-size:4;
+  white-space:pre;
+  overflow:auto;
+}
+.code-live-input::selection{background:rgba(124,156,255,.34);color:transparent}
+.block-editor{
+  display:block;
+  width:100%;
+  min-height:140px;
+  padding:14px 16px;
+  border:0;
+  outline:none;
+  resize:vertical;
+  background:var(--code-bg);
+  color:#cbd6e6;
+  font-family:var(--mono);
+  font-size:13px;
+  line-height:1.68;
+  tab-size:4;
+  white-space:pre;
+}
+
+/* Python 输出 */
+.py-output{border-top:1px solid var(--border-soft);background:#070b11}
+.py-output[hidden]{display:none}
+.py-output-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:6px 15px;
+  font-size:10.5px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--dim);
+  border-bottom:1px solid #121a26;
+}
+.py-time{font-family:var(--mono);letter-spacing:0;color:#4f5e74}
+.py-out{
+  margin:0;
+  padding:10px 16px 14px;
+  max-height:340px;
+  overflow:auto;
+  font-family:var(--mono);
+  font-size:12.5px;
+  line-height:1.62;
+  color:#a6b8d0;
+  white-space:pre-wrap;
+  word-break:break-word;
+}
+.py-out.has-error{color:#fca5a5}
+
+/* CSV 表格 */
+.csv-wrap{max-height:420px;overflow:auto}
+.csv-table{width:max-content;min-width:100%;border-collapse:collapse;font-size:12.5px}
+.csv-table th{
+  position:sticky;
+  top:0;
+  z-index:1;
+  padding:8px 13px;
+  border-bottom:1px solid var(--border);
+  background:#182231;
+  color:#c3d0e2;
+  text-align:left;
+  font-weight:600;
+  white-space:nowrap;
+}
+.csv-table td{
+  padding:7px 13px;
+  border-bottom:1px solid var(--border-soft);
+  color:#b6c4d7;
+  white-space:nowrap;
+}
+.csv-table tbody tr:nth-child(even){background:rgba(255,255,255,.018)}
+.csv-table tbody tr:hover{background:rgba(94,234,212,.045)}
+.csv-empty{padding:20px 16px;font-size:12.5px;color:var(--dim)}
+
+/* HTML 沙箱 */
+.html-frame{display:block;width:100%;min-height:100px;border:0;background:#fff}
+.doc.doc-html{max-width:none;height:100%;padding:12px 14px 14px}
+.html-doc-frame{height:100%;min-height:0;border:1px solid var(--border);border-radius:10px;background:#fff}
+
+/* 原样输出 */
+.raw-view{
+  margin:0;
+  padding:14px 16px;
+  max-height:460px;
+  overflow:auto;
+  background:var(--code-bg);
+  color:#b9c7da;
+  font-family:var(--mono);
+  font-size:12.5px;
+  line-height:1.72;
+  white-space:pre-wrap;
+  word-break:break-word;
+}
+
+/* ===== 状态栏 / 提示 ===== */
+.statusbar{
+  flex:none;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  height:28px;
+  padding:0 16px;
+  border-top:1px solid var(--border);
+  background:#0c1119;
+  font-size:11.5px;
+  color:var(--dim);
+}
+.sep{color:#283345}
+.status-spacer{flex:1}
+.save-state{color:#5b6a80}
+body.vscode #btnOpen,
+body.vscode #btnSave,
+body.vscode #btnSaveAs,
+body.vscode #docChip,
+body.vscode .py-runtime{display:none !important}
+.py-runtime{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  flex:none;
+  font-size:10.5px;
+  color:var(--dim);
+}
+.py-runtime-label{white-space:nowrap}
+.py-runtime select{
+  height:19px;
+  border:1px solid var(--border);
+  border-radius:6px;
+  background:#121a25;
+  color:#aab7ca;
+  font-family:var(--sans);
+  font-size:10.5px;
+  padding:0 3px;
+  outline:none;
+  cursor:pointer;
+}
+.py-runtime select:hover{border-color:#31405a;color:#eaf2ff}
+.py-runtime select:disabled{opacity:.55;cursor:not-allowed}
+.py-runtime option{background:#121a25;color:#dbe4f0}
+.py-path{
+  font-family:var(--mono);
+  font-size:10.5px;
+  color:var(--dim);
+  max-width:420px;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  flex:0 1 auto;
+  border:0;
+  border-bottom:1px solid transparent;
+  background:transparent;
+  padding:0;
+  text-align:left;
+  cursor:default;
+}
+.py-path.editable{cursor:pointer;border-bottom-color:#3f4d63}
+.py-path.editable:hover{color:#c3d2ff;border-bottom-color:rgba(124,156,255,.65)}
+.py-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:2px 9px;
+  border:1px solid var(--border);
+  border-radius:999px;
+  font-size:10.5px;
+  color:var(--muted);
+  white-space:nowrap;
+}
+.py-chip .dot{width:6px;height:6px;background:#64748b}
+.py-chip.loading .dot{background:var(--py);animation:pulse 1s ease-in-out infinite}
+.py-chip.ready .dot{background:var(--csv);box-shadow:0 0 8px rgba(74,222,128,.6)}
+.py-chip.error .dot{background:#f87171}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:48px;
+  transform:translate(-50%,12px);
+  padding:9px 18px;
+  border:1px solid var(--border);
+  border-radius:999px;
+  background:#1a2331;
+  color:#dbe5f3;
+  font-size:12.5px;
+  box-shadow:0 16px 46px rgba(0,0,0,.45);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s,transform .2s;
+  z-index:99;
+  white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ===== 本地 Python 设置 ===== */
+.modal[hidden]{display:none}
+.modal{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center}
+.modal-mask{position:absolute;inset:0;background:rgba(4,7,12,.68);backdrop-filter:blur(3px)}
+.modal-box{
+  position:relative;
+  width:min(560px,calc(100vw - 36px));
+  padding:22px;
+  border:1px solid var(--border);
+  border-radius:14px;
+  background:#131b26;
+  box-shadow:0 30px 90px rgba(0,0,0,.6);
+}
+.modal-title{margin:0 0 8px;font-size:16px;color:#eef4ff}
+.modal-desc{margin:0 0 14px;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.modal-desc code{
+  padding:1px 5px;
+  border:1px solid var(--border-soft);
+  border-radius:4px;
+  background:#0c1119;
+  color:#9fe8dc;
+  font-family:var(--mono);
+  font-size:11.5px;
+}
+.modal-input{
+  width:100%;
+  padding:9px 11px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:#0a0e15;
+  color:#dbe4f0;
+  font-family:var(--mono);
+  font-size:12px;
+  outline:none;
+}
+.modal-input:focus{border-color:rgba(94,234,212,.5)}
+.modal-status{min-height:18px;margin:8px 0 0;font-size:11.5px;line-height:1.55;color:var(--muted);word-break:break-all}
+.modal-status.error{color:#fca5a5}
+.modal-status.ok{color:#86efac}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+
+@media (max-width:920px){
+  .brand-sub{display:none}
+  .topbar{gap:8px;padding:0 10px}
+  .mode-btn{padding:5px 10px}
+  .topbar-actions .btn{padding:6px 9px}
+  .pane-hint{display:none}
+  .workspace{flex-direction:column}
+  .editor-pane{border-right:0;border-bottom:1px solid var(--border)}
+  .divider{display:none}
+  .app.mode-split .editor-pane{flex:0 0 46%}
+  .app.mode-split .preview-pane{flex:1 1 54%}
+  .doc{padding:22px 16px 70px}
+  .doc .md-rendered h1{font-size:23px}
+  .py-path{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app mode-split" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-logo" src="__MIXED_LOGO__" alt="Mix.md">
+      <span class="brand-sub">混合文档编辑器</span>
+    </div>
+    <div class="mode-switch" role="tablist" aria-label="视图模式">
+      <button type="button" class="mode-btn" data-mode="edit">编辑</button>
+      <button type="button" class="mode-btn active" data-mode="split">分屏</button>
+      <button type="button" class="mode-btn" data-mode="preview">预览</button>
+    </div>
+    <div class="topbar-actions">
+      <div class="insert-wrap">
+        <button type="button" class="btn" id="btnInsert">插入块 <span class="caret">▼</span></button>
+        <div class="insert-menu" id="insertMenu" hidden></div>
+      </div>
+      <button type="button" class="btn" id="btnOpen" title="打开本地 Markdown 文件">打开</button>
+      <button type="button" class="btn btn-accent" id="btnSave" title="保存到当前文件（Ctrl+S）">保存</button>
+      <button type="button" class="btn" id="btnSaveAs" title="另存为新文件">另存为</button>
+      <button type="button" class="btn btn-blue" id="btnRunAll">运行全部 Python</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="pane editor-pane">
+      <div class="pane-head">
+        <span class="pane-label">源文件</span>
+        <button type="button" class="doc-chip" id="docChip" title="当前为默认示例，点击打开本地文件"><i class="doc-dot"></i><span class="doc-chip-text" id="docChipText">默认示例</span></button>
+        <span class="pane-hint" id="editorHint">```python · ```html · ```csv · ```markdown · ```raw</span>
+      </div>
+      <div class="editor-wrap">
+        <div class="gutter" id="gutter"><div class="gutter-inner" id="gutterInner"></div></div>
+        <div class="code-area">
+          <pre class="highlight" id="highlight" aria-hidden="true"></pre>
+          <textarea class="code-editor" id="editor" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <section class="pane preview-pane">
+      <div class="pane-head">
+        <span class="pane-label">预览</span>
+        <span class="pane-hint">每个块可独立切换「预览 / 编辑」</span>
+      </div>
+      <div class="preview-scroll" id="previewScroll">
+        <div class="doc" id="preview"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span id="statPos">行 1, 列 1</span>
+    <span class="sep">|</span>
+    <span id="statCount">0 字符 · 0 个块</span>
+    <span class="status-spacer"></span>
+    <span class="save-state">Ctrl+S 保存</span>
+    <label class="py-runtime" title="Python 运行环境">
+      <span class="py-runtime-label">运行时</span>
+      <select id="pyRuntimeSelect">
+        <option value="pyodide">Pyodide</option>
+        <option value="local" disabled>本地 Python</option>
+      </select>
+    </label>
+    <button type="button" class="py-path" id="pyPath" hidden></button>
+    <span class="py-chip" id="pyStatus"><i class="dot"></i><span id="pyStatusText">Python 未加载</span></span>
+  </footer>
+</div>
+<input type="file" id="fileInput" accept=".md,.markdown,.txt,text/plain" hidden>
+<div class="modal" id="pyModal" hidden>
+  <div class="modal-mask" id="pyModalMask"></div>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pyModalTitle">
+    <h3 class="modal-title" id="pyModalTitle">本地 Python 环境</h3>
+    <p class="modal-desc">填写本机 <code>python.exe</code> 的完整路径，或设置 <code>mixedEditor.pythonPath</code>。</p>
+    <input type="text" class="modal-input" id="pyPathInput" placeholder="C:\Python311\python.exe" spellcheck="false" autocomplete="off">
+    <p class="modal-status" id="pyPathStatus"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="pyPathCancel">取消</button>
+      <button type="button" class="btn btn-accent" id="pyPathSave">检测并保存</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="insert-menu context-menu" id="contextMenu" hidden></div>
+<script type="text/plain" id="sample-doc">
+# 混合文档编辑器
+
+在一个文件里同时编写 **Markdown**、`HTML`、`CSV` 与 `Python`。
+用代码围栏标记语义，编辑器会自动识别并渲染：
+
+- 三个反引号 + `python` —— 可执行的 Python 代码
+- 三个反引号 + `html` —— 在沙箱 iframe 中预览的网页片段
+- 三个反引号 + `csv` —— 自动渲染为表格
+- 三个反引号 + `markdown` —— 显式声明的 Markdown 块
+
+切换右上角的「编辑 / 分屏 / 预览」，或在预览区单独切换每个块的「预览 / 编辑」。
+
+## 1. Python 代码
+
+下面的代码会计算斐波那契数列，并把结果写入共享命名空间，后面的代码块可以直接复用。
+
+```python
+# 多个 Python 块共享同一个命名空间
+def fib(n):
+    a, b = 0, 1
+    out = []
+    for _ in range(n):
+        out.append(a)
+        a, b = b, a + b
+    return out
+
+series = fib(12)
+print("前 12 项斐波那契数：")
+print(series)
+print("总和:", sum(series))
+```
+
+第二个代码块复用了上方的 `series` 变量：
+
+```python
+import statistics
+
+print("均值:", statistics.mean(series))
+print("最大值:", max(series))
+```
+
+## 2. CSV 数据
+
+```csv
+部门,人数,预算(万元),进度
+研发,42,320.5,78%
+产品,9,86.0,65%
+设计,6,54.2,72%
+市场,14,120.8,58%
+运营,11,95.4,81%
+```
+
+## 3. HTML 片段
+
+```html
+<div style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;padding:26px;border-radius:16px;background:linear-gradient(135deg,#0f172a,#1e293b);color:#e2e8f0">
+  <h2 style="margin:0 0 10px;font-size:20px">一个 HTML 卡片</h2>
+  <p style="margin:0 0 16px;color:#94a3b8;line-height:1.7">
+    HTML 块在隔离的 iframe 中渲染，样式和脚本都不会影响编辑器本身。
+  </p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <span style="padding:6px 12px;border-radius:999px;background:rgba(94,234,212,.15);color:#5eead4;font-size:13px">沙箱渲染</span>
+    <span style="padding:6px 12px;border-radius:999px;background:rgba(124,156,255,.15);color:#a5b8ff;font-size:13px">自动高度</span>
+  </div>
+</div>
+```
+
+## 4. Markdown 表格与引用
+
+| 格式 | 可执行 | 可预览 | 说明 |
+| --- | --- | --- | --- |
+| Markdown | 否 | 是 | 文档主体 |
+| CSV | 否 | 是 | 自动渲染为表格 |
+| HTML | 否 | 是 | 沙箱 iframe |
+| Python | 是 | 是 | Pyodide 运行时 |
+
+> 所有内容都在同一个文件中，保存后仍是一份纯文本，便于版本管理与分享。
+
+```markdown
+也可以显式使用 markdown 围栏：
+
+1. 支持有序列表
+2. 支持 **加粗**、*斜体* 与 `行内代码`
+3. 支持 [链接](https://example.com)
+```
+
+## 5. 原样输出
+
+使用 `raw` 围栏（别名 `text`、`plain`）时，内部内容会原样显示，Markdown 符号与 HTML 标签都不会被解析：
+
+```raw
+**这里不会加粗**，`反引号`、# 号 与 > 引用都保持原样
+
+<div style="color:#ef4444">这段 HTML 不会渲染，而是按文本显示</div>
+```
+
+在普通段落或表格单元格中，用 `<raw>...</raw>` 标签包住内容，内部的 `|`、`*`、`<` 等符号同样不会被解析：
+
+| 变量 | 示例值 |
+| --- | --- |
+| AMQP_LOG_URL | <raw>amqp://username:password@host:5672/%2F|example-vhost|</raw> |
+</script>
+<!-- __VSCODE_BOOTSTRAP__ -->
+<script>
+(function () {
+  'use strict';
+  var api = acquireVsCodeApi();
+  window.__vscodeApi = api;
+  var pending = new Map();
+  var seq = 0;
+
+  window.fetch = function (input, init) {
+    var url = String(input);
+    if (url.indexOf('api/') !== 0) {
+      return Promise.reject(new Error('Webview 中不支持该 fetch 请求：' + url));
+    }
+    var id = 'api-' + (++seq);
+    var method = (init && init.method) || 'GET';
+    var body = (init && init.body) || '';
+    return new Promise(function (resolve) {
+      pending.set(id, resolve);
+      api.postMessage({ type: 'api', id: id, path: url, method: method, body: body });
+    });
+  };
+
+  window.addEventListener('message', function (event) {
+    var msg = event.data;
+    if (!msg || msg.type !== 'apiResult') return;
+    var resolve = pending.get(msg.id);
+    if (!resolve) return;
+    pending.delete(msg.id);
+    resolve({
+      ok: msg.status >= 200 && msg.status < 300,
+      status: msg.status,
+      json: function () { return Promise.resolve(msg.body); },
+      text: function () { return Promise.resolve(JSON.stringify(msg.body)); }
+    });
+  });
+})();
+</script>
+<script>
+'use strict';
+const MODE_KEY = 'ide_mixed_mode_v1';
+const PY_RUNTIME_KEY = 'ide_py_runtime_v1';
+const PY_PATH_KEY = 'ide_local_python_path_v1';
+const PYODIDE_INDEX = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
+const VSCODE = Boolean(window.__MIXED_VSCODE__);
+let vscodeInitialized = false;
+let suppressVscodeEdit = false;
+let vscodeEditTimer = null;
+let lastVscodeText = null;
+
+/*
+ * ===== 插入块脚本配置（直接修改这里即可） =====
+ * 添加一项后，刷新页面，「插入块」菜单会出现对应脚本项，
+ * 并插入带 example 内容的围栏代码块。
+ * 是否可执行由 runtimes.json 决定；
+ * 未在其中配置的语言仍可插入，但运行按钮会提示未配置。
+ *
+ * 示例：
+ *   { lang: 'ruby', label: 'Ruby', example: 'puts "Hello Ruby"' }
+ */
+const INSERT_SCRIPT_LANGUAGES = [
+  { lang: 'bash', label: 'Bash', example: 'echo "Hello Bash"' },
+  { lang: 'powershell', label: 'PowerShell', example: 'Write-Output "Hello PowerShell"' },
+  { lang: 'cmd', label: 'CMD', example: 'echo Hello CMD' },
+  { lang: 'node', label: 'Node.js', example: 'console.log("Hello Node");' },
+];
+
+const app = document.getElementById('app');
+const editor = document.getElementById('editor');
+const highlightEl = document.getElementById('highlight');
+const gutterEl = document.getElementById('gutter');
+const gutterInner = document.getElementById('gutterInner');
+const previewEl = document.getElementById('preview');
+const previewScroll = document.getElementById('previewScroll');
+const fileInput = document.getElementById('fileInput');
+const toastEl = document.getElementById('toast');
+const statPos = document.getElementById('statPos');
+const statCount = document.getElementById('statCount');
+const docChip = document.getElementById('docChip');
+const docChipText = document.getElementById('docChipText');
+const pyChip = document.getElementById('pyStatus');
+const pyStatusText = document.getElementById('pyStatusText');
+const pyPath = document.getElementById('pyPath');
+const pyRuntimeSelect = document.getElementById('pyRuntimeSelect');
+const pyModal = document.getElementById('pyModal');
+const pyModalMask = document.getElementById('pyModalMask');
+const pyPathInput = document.getElementById('pyPathInput');
+const pyPathStatus = document.getElementById('pyPathStatus');
+const pyPathSave = document.getElementById('pyPathSave');
+const pyPathCancel = document.getElementById('pyPathCancel');
+const btnRunAll = document.getElementById('btnRunAll');
+
+const state = {
+  text: '',
+  mode: 'split',
+  fileName: 'note.mixed.md',
+  fileHandle: null,
+  fileText: null,
+  fileView: null,
+  hasFile: false,
+  docKind: 'sample',
+  htmlDoc: false,
+  fileHtmlDoc: false,
+  pyRuntime: 'pyodide',
+  localServerAvailable: false,
+  serverPython: null,
+  localPythonPath: '',
+  localPyInfo: null,
+  scriptRunners: {},
+  blocks: [],
+};
+
+let editing = null;
+let previewSelection = null;
+let previewRawTarget = null;
+let editRawTarget = null;
+let previewTimer = null;
+let gutterCount = 0;
+let frameSeq = 0;
+let pyodidePromise = null;
+let pyRuntimeInfo = null;
+
+/* ================= 基础工具 ================= */
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, function (ch) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+  });
+}
+
+function setDocChip(kind, label) {
+  state.docKind = kind;
+  const text = kind === 'file' ? (label || state.fileName || '本地文件') : '默认示例';
+  docChipText.textContent = text;
+  docChip.classList.toggle('from-file', kind === 'file');
+  docChip.classList.toggle('can-return', kind === 'sample' && state.hasFile);
+  if (kind === 'file') {
+    docChip.title = '当前文件：' + text + '，点击切换到默认示例';
+  } else if (state.hasFile) {
+    docChip.title = '当前为默认示例，点击切回本地文件：' + state.fileName;
+  } else {
+    docChip.title = '当前为默认示例，点击打开本地文件';
+  }
+}
+
+let toastTimer = null;
+function toast(message) {
+  toastEl.textContent = message;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
+}
+
+async function copyText(text, button) {
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch (err) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch (err2) { ok = false; }
+  }
+  if (!ok) { toast('复制失败，请手动选择文本'); return; }
+  const old = button.textContent;
+  button.textContent = '已复制';
+  setTimeout(function () { button.textContent = old; }, 1200);
+}
+
+/* ================= Markdown 渲染 ================= */
+
+function safeUrl(url) {
+  if (/^\s*(javascript|vbscript|data):/i.test(url)) return '#';
+  return url;
+}
+
+function inlineMarkdown(source) {
+  const codes = [];
+  const raws = [];
+  let s = String(source);
+  s = s.replace(/`([^`]+)`/g, function (_, code) {
+    codes.push(escapeHtml(code));
+    return '\u0001' + (codes.length - 1) + '\u0001';
+  });
+  s = s.replace(/<raw>([\s\S]*?)<\/raw>/gi, function (_, content) {
+    raws.push(escapeHtml(content));
+    return '\u0002' + (raws.length - 1) + '\u0002';
+  });
+  s = escapeHtml(s);
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, function (_, alt, url) {
+    return '<img alt="' + alt + '" src="' + safeUrl(url) + '" loading="lazy">';
+  });
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, function (_, text, url) {
+    return '<a href="' + safeUrl(url) + '" target="_blank" rel="noopener noreferrer">' + text + '</a>';
+  });
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+  s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  s = s.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+  s = s.replace(/(^|[^\w])_([^_\n]+)_/g, '$1<em>$2</em>');
+  s = s.replace(/\u0002(\d+)\u0002/g, function (_, index) {
+    return '<code class="raw-inline">' + raws[Number(index)] + '</code>';
+  });
+  s = s.replace(/\u0001(\d+)\u0001/g, function (_, index) {
+    return '<code>' + codes[Number(index)] + '</code>';
+  });
+  return s;
+}
+
+function splitTableRow(row) {
+  let s = String(row).trim();
+  if (s.charAt(0) === '|') s = s.slice(1);
+  if (s.charAt(s.length - 1) === '|') s = s.slice(0, -1);
+
+  const cells = [];
+  let cell = '';
+  let inCode = false;
+  let rawDepth = 0;
+
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '`' && rawDepth === 0) {
+      inCode = !inCode;
+      cell += ch;
+      continue;
+    }
+    if (!inCode && ch === '<') {
+      const rest = s.slice(i).toLowerCase();
+      if (rest.indexOf('<raw>') === 0) {
+        rawDepth++;
+        cell += s.slice(i, i + 5);
+        i += 4;
+        continue;
+      }
+      if (rawDepth > 0 && rest.indexOf('</raw>') === 0) {
+        rawDepth--;
+        cell += s.slice(i, i + 6);
+        i += 5;
+        continue;
+      }
+    }
+    if (ch === '|' && !inCode && rawDepth === 0) {
+      cells.push(cell.trim());
+      cell = '';
+      continue;
+    }
+    cell += ch;
+  }
+  cells.push(cell.trim());
+  return cells;
+}
+
+function isTableSeparator(line) {
+  if (line.indexOf('|') === -1) return false;
+  const cells = splitTableRow(line);
+  return cells.length > 0 && cells.every(function (cell) { return /^:?-{2,}:?$/.test(cell); });
+}
+
+function renderMarkdown(source) {
+  const lines = String(source).replace(/\r\n?/g, '\n').split('\n');
+  let html = '';
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) { i++; continue; }
+
+    let m = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
+    if (m) {
+      const level = m[1].length;
+      html += '<h' + level + '>' + inlineMarkdown(m[2]) + '</h' + level + '>';
+      i++;
+      continue;
+    }
+
+    if (/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(line)) {
+      html += '<hr>';
+      i++;
+      continue;
+    }
+
+    if (/^\s{0,3}>/.test(line)) {
+      const quote = [];
+      while (i < lines.length && /^\s{0,3}>/.test(lines[i])) {
+        quote.push(lines[i].replace(/^\s{0,3}>\s?/, ''));
+        i++;
+      }
+      html += '<blockquote>' + renderMarkdown(quote.join('\n')) + '</blockquote>';
+      continue;
+    }
+
+    if (line.indexOf('|') !== -1 && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+      const head = splitTableRow(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].trim() && lines[i].indexOf('|') !== -1) {
+        rows.push(splitTableRow(lines[i]));
+        i++;
+      }
+      html += '<div class="md-table-wrap"><table><thead><tr>' +
+        head.map(function (cell) { return '<th>' + inlineMarkdown(cell) + '</th>'; }).join('') +
+        '</tr></thead><tbody>' +
+        rows.map(function (row) {
+          return '<tr>' + head.map(function (_, ci) {
+            return '<td>' + inlineMarkdown(row[ci] || '') + '</td>';
+          }).join('') + '</tr>';
+        }).join('') +
+        '</tbody></table></div>';
+      continue;
+    }
+
+    const listMatch = /^\s{0,3}([-*+]|\d+\.)\s+(.*)$/.exec(line);
+    if (listMatch) {
+      const ordered = /^\d+\./.test(listMatch[1]);
+      const items = [];
+      while (i < lines.length) {
+        const item = /^\s{0,3}([-*+]|\d+\.)\s+(.*)$/.exec(lines[i]);
+        if (item) {
+          items.push(item[2]);
+          i++;
+        } else if (lines[i].trim() && /^\s{2,}\S/.test(lines[i])) {
+          items[items.length - 1] += ' ' + lines[i].trim();
+          i++;
+        } else {
+          break;
+        }
+      }
+      const tag = ordered ? 'ol' : 'ul';
+      html += '<' + tag + '>' + items.map(function (text) {
+        return '<li>' + inlineMarkdown(text) + '</li>';
+      }).join('') + '</' + tag + '>';
+      continue;
+    }
+
+    const paragraph = [line];
+    i++;
+    while (i < lines.length && lines[i].trim() &&
+      !/^(#{1,6}\s|\s{0,3}>|\s{0,3}([-*+]|\d+\.)\s+)/.test(lines[i]) &&
+      !(lines[i].indexOf('|') !== -1 && i + 1 < lines.length && isTableSeparator(lines[i + 1]))) {
+      paragraph.push(lines[i]);
+      i++;
+    }
+    html += '<p>' + inlineMarkdown(paragraph.join('\n')) + '</p>';
+  }
+  return html;
+}
+
+/* ================= CSV ================= */
+
+function parseCSV(text) {
+  const firstLine = String(text).split('\n')[0] || '';
+  const delimiter = firstLine.indexOf('\t') !== -1 && firstLine.indexOf(',') === -1 ? '\t' : ',';
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  const src = String(text);
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (src[i + 1] === '"') { field += '"'; i++; }
+        else quoted = false;
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"' && field === '') {
+      quoted = true;
+    } else if (ch === delimiter) {
+      row.push(field);
+      field = '';
+    } else if (ch === '\n') {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else if (ch !== '\r') {
+      field += ch;
+    }
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(function (r) { return r.some(function (c) { return c.trim() !== ''; }); });
+}
+
+function buildCsvTable(rows) {
+  if (!rows.length) return '<div class="csv-empty">没有可显示的数据</div>';
+  const head = rows[0];
+  const body = rows.slice(1);
+  return '<div class="csv-wrap"><table class="csv-table"><thead><tr>' +
+    head.map(function (cell) { return '<th>' + escapeHtml(cell) + '</th>'; }).join('') +
+    '</tr></thead><tbody>' +
+    body.map(function (row) {
+      return '<tr>' + head.map(function (_, ci) {
+        return '<td>' + escapeHtml(row[ci] || '') + '</td>';
+      }).join('') + '</tr>';
+    }).join('') +
+    '</tbody></table></div>';
+}
+
+/* ================= 文档解析 ================= */
+
+function normalizeLang(lang) {
+  if (lang === 'python' || lang === 'py' || lang === 'python3') return 'python';
+  if (lang === 'html' || lang === 'htm') return 'html';
+  if (lang === 'svg') return 'svg';
+  if (lang === 'csv' || lang === 'tsv') return 'csv';
+  if (lang === 'markdown' || lang === 'md') return 'markdown';
+  if (lang === 'raw' || lang === 'text' || lang === 'plain' || lang === 'plaintext' || lang === 'noparse') return 'raw';
+  return 'code';
+}
+
+function parseDocument(text) {
+  const lines = text.split('\n');
+  const starts = [];
+  let offset = 0;
+  for (let i = 0; i < lines.length; i++) {
+    starts.push(offset);
+    offset += lines[i].length + 1;
+  }
+
+  const blocks = [];
+  let mdStart = -1;
+  let mdLines = [];
+
+  function flushMarkdown(endLine) {
+    if (mdStart === -1) return;
+    const raw = mdLines.join('\n');
+    if (raw.trim()) {
+      const last = endLine - 1;
+      const startOffset = starts[mdStart];
+      const endOffset = starts[last] + lines[last].length;
+      blocks.push({
+        type: 'markdown',
+        fenced: false,
+        lang: 'markdown',
+        content: raw,
+        startLine: mdStart,
+        endLine: last,
+        startOffset: startOffset,
+        endOffset: endOffset,
+        bodyStartOffset: startOffset,
+        bodyEndOffset: endOffset
+      });
+    }
+    mdStart = -1;
+    mdLines = [];
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const fence = /^```([\w+-]*)\s*$/.exec(line);
+    if (fence) {
+      flushMarkdown(i);
+      const rawLang = (fence[1] || '').toLowerCase();
+      const body = [];
+      let j = i + 1;
+      while (j < lines.length && !/^```\s*$/.test(lines[j])) {
+        body.push(lines[j]);
+        j++;
+      }
+      const content = body.join('\n');
+      const closed = j < lines.length;
+      const bodyStart = i + 1 < lines.length ? starts[i + 1] : text.length;
+      let blockType = normalizeLang(rawLang);
+      if (blockType === 'code' && rawLang && scriptRunnerInfo(rawLang)) {
+        blockType = 'script';
+      }
+      blocks.push({
+        type: blockType,
+        fenced: true,
+        lang: rawLang || 'text',
+        content: content,
+        startLine: i,
+        endLine: closed ? j : lines.length - 1,
+        startOffset: starts[i],
+        endOffset: closed ? starts[j] + lines[j].length : text.length,
+        bodyStartOffset: bodyStart,
+        bodyEndOffset: bodyStart + content.length,
+        closed: closed
+      });
+      i = closed ? j : lines.length - 1;
+      continue;
+    }
+    if (mdStart === -1) { mdStart = i; mdLines = []; }
+    mdLines.push(line);
+  }
+
+  flushMarkdown(lines.length);
+  return { blocks: blocks, lines: lines };
+}
+
+/* ================= 编辑器语法高亮 ================= */
+
+function highlightInlineMd(text) {
+  let s = escapeHtml(text);
+  s = s.replace(/`([^`]+)`/g, '<span class="tok-code">`$1`</span>');
+  s = s.replace(/\[([^\]]*)\]\(([^)]*)\)/g, '<span class="tok-link">[$1]($2)</span>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<span class="tok-bold">**$1**</span>');
+  s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<span class="tok-bold">*$2*</span>');
+  return s;
+}
+
+function highlightMarkdownLine(line) {
+  if (!line.trim()) return '';
+  let m;
+  if ((m = /^(\s*)(#{1,6})(\s+)(.*)$/.exec(line))) {
+    return m[1] + '<span class="tok-md-h">' + m[2] + '</span>' + m[3] + highlightInlineMd(m[4]);
+  }
+  if ((m = /^(\s*)([-*+]|\d+\.)(\s+)(.*)$/.exec(line))) {
+    return m[1] + '<span class="tok-md-mark">' + m[2] + '</span>' + m[3] + highlightInlineMd(m[4]);
+  }
+  if ((m = /^(\s*>)(\s?)(.*)$/.exec(line))) {
+    return '<span class="tok-md-quote">' + escapeHtml(m[1] + m[2]) + '</span>' + highlightInlineMd(m[3]);
+  }
+  if (/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(line)) {
+    return '<span class="tok-md-hr">' + escapeHtml(line) + '</span>';
+  }
+  if (line.indexOf('|') !== -1) {
+    return escapeHtml(line).replace(/\|/g, '<span class="tok-dim">|</span>');
+  }
+  return highlightInlineMd(line);
+}
+
+const PY_KEYWORDS = new Set(
+  ('False None True and as assert async await break class continue def del elif else except ' +
+    'finally for from global if import in is lambda nonlocal not or pass raise return try ' +
+    'while with yield match case').split(' ')
+);
+const PY_BUILTINS = new Set(
+  ('abs all any bool bytes chr dict dir enumerate eval filter float format frozenset getattr ' +
+    'hasattr hash hex id input int isinstance issubclass iter len list map max min next object ' +
+    'open ord pow print range repr reversed round set slice sorted str sum super tuple type zip ' +
+    'Exception ValueError TypeError KeyError IndexError RuntimeError').split(' ')
+);
+
+function highlightPythonLine(line, st) {
+  let out = '';
+  let i = 0;
+  const n = line.length;
+  while (i < n) {
+    if (st.triple) {
+      const end = line.indexOf(st.triple, i);
+      if (end === -1) {
+        out += '<span class="tok-str">' + escapeHtml(line.slice(i)) + '</span>';
+        return out;
+      }
+      out += '<span class="tok-str">' + escapeHtml(line.slice(i, end + 3)) + '</span>';
+      st.triple = null;
+      i = end + 3;
+      continue;
+    }
+    const ch = line[i];
+    if (ch === '#') {
+      out += '<span class="tok-comment">' + escapeHtml(line.slice(i)) + '</span>';
+      break;
+    }
+    if (line.startsWith('"""', i) || line.startsWith("'''", i)) {
+      const quote = line.substr(i, 3);
+      const end = line.indexOf(quote, i + 3);
+      if (end === -1) {
+        out += '<span class="tok-str">' + escapeHtml(line.slice(i)) + '</span>';
+        st.triple = quote;
+        break;
+      }
+      out += '<span class="tok-str">' + escapeHtml(line.slice(i, end + 3)) + '</span>';
+      i = end + 3;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      let j = i + 1;
+      while (j < n) {
+        if (line[j] === '\\') { j += 2; continue; }
+        if (line[j] === ch) { j++; break; }
+        j++;
+      }
+      out += '<span class="tok-str">' + escapeHtml(line.slice(i, j)) + '</span>';
+      i = j;
+      continue;
+    }
+    if (/[0-9]/.test(ch) && (i === 0 || !/[A-Za-z0-9_]/.test(line[i - 1]))) {
+      const num = /^(?:0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+|\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)/.exec(line.slice(i));
+      if (num) {
+        out += '<span class="tok-num">' + num[0] + '</span>';
+        i += num[0].length;
+        continue;
+      }
+    }
+    if (ch === '@') {
+      const deco = /^@[\w.]+/.exec(line.slice(i));
+      if (deco) {
+        out += '<span class="tok-deco">' + deco[0] + '</span>';
+        i += deco[0].length;
+        continue;
+      }
+    }
+    if (/[A-Za-z_]/.test(ch)) {
+      const ident = /^[A-Za-z_][A-Za-z0-9_]*/.exec(line.slice(i))[0];
+      const rest = line.slice(i + ident.length);
+      if (PY_KEYWORDS.has(ident)) {
+        out += '<span class="tok-kw">' + ident + '</span>';
+      } else if (/^\s*\(/.test(rest) || PY_BUILTINS.has(ident)) {
+        out += '<span class="tok-fn">' + ident + '</span>';
+      } else {
+        out += ident;
+      }
+      i += ident.length;
+      continue;
+    }
+    out += escapeHtml(ch);
+    i++;
+  }
+  return out;
+}
+
+function highlightPythonCode(code) {
+  const st = { triple: null };
+  return code.split('\n').map(function (line) {
+    return highlightPythonLine(line, st);
+  }).join('\n');
+}
+
+function colorTag(tag) {
+  let s = escapeHtml(tag);
+  s = s.replace(/^(&lt;\/?)([\w:-]+)/, function (_, open, name) {
+    return open + '<span class="tok-tag">' + name + '</span>';
+  });
+  s = s.replace(/(\s)([\w:-]+)(=)/g, function (_, space, name, eq) {
+    return space + '<span class="tok-attr">' + name + '</span>' + eq;
+  });
+  s = s.replace(/(&quot;.*?&quot;|'[^']*?')/g, '<span class="tok-str">$1</span>');
+  return s;
+}
+
+function highlightHtmlLine(line, st) {
+  let out = '';
+  let i = 0;
+  const n = line.length;
+  while (i < n) {
+    if (st.comment) {
+      const end = line.indexOf('-->', i);
+      if (end === -1) {
+        out += '<span class="tok-comment">' + escapeHtml(line.slice(i)) + '</span>';
+        return out;
+      }
+      out += '<span class="tok-comment">' + escapeHtml(line.slice(i, end + 3)) + '</span>';
+      st.comment = false;
+      i = end + 3;
+      continue;
+    }
+    if (line.startsWith('<' + '!--', i)) {
+      st.comment = true;
+      out += '<span class="tok-comment">&lt;!--</span>';
+      i += 4;
+      continue;
+    }
+    if (line[i] === '<') {
+      let j = i + 1;
+      let quote = null;
+      while (j < n) {
+        const c = line[j];
+        if (quote) {
+          if (c === quote) quote = null;
+        } else if (c === '"' || c === "'") {
+          quote = c;
+        } else if (c === '>') {
+          break;
+        }
+        j++;
+      }
+      out += colorTag(line.slice(i, Math.min(j + 1, n)));
+      i = j + 1;
+      continue;
+    }
+    let k = line.indexOf('<', i);
+    if (k === -1) k = n;
+    out += escapeHtml(line.slice(i, k));
+    i = k;
+  }
+  return out;
+}
+
+function highlightCsvLine(line) {
+  let out = '';
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') {
+        field += '""';
+        i++;
+      } else if (ch === '"') {
+        quoted = false;
+        field += '"';
+        out += '<span class="tok-str">' + escapeHtml(field) + '</span>';
+        field = '';
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"') {
+      quoted = true;
+      field = '"';
+    } else if (ch === ',') {
+      out += escapeHtml(field) + '<span class="tok-dim">,</span>';
+      field = '';
+    } else {
+      field += ch;
+    }
+  }
+  out += quoted
+    ? '<span class="tok-str">' + escapeHtml(field) + '</span>'
+    : escapeHtml(field);
+  return out;
+}
+
+function highlightDocument(text) {
+  if (state.htmlDoc) {
+    const htmlSt = { comment: false };
+    return text.split('\n').map(function (line) {
+      return highlightHtmlLine(line, htmlSt);
+    }).join('\n');
+  }
+  const lines = text.split('\n');
+  const out = [];
+  let fenceLang = null;
+  let pyState = { triple: null };
+  let htmlState = { comment: false };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const fence = /^```([\w+-]*)\s*$/.exec(line);
+    if (fence) {
+      if (fenceLang) {
+        out.push('<span class="tok-fence">' + escapeHtml(line) + '</span>');
+        fenceLang = null;
+      } else {
+        const raw = fence[1] || '';
+        out.push('<span class="tok-fence">```</span><span class="tok-lang">' + escapeHtml(raw) + '</span>');
+        fenceLang = raw.toLowerCase();
+        pyState = { triple: null };
+        htmlState = { comment: false };
+      }
+      continue;
+    }
+    if (!fenceLang) {
+      out.push(highlightMarkdownLine(line));
+    } else if (fenceLang === 'python' || fenceLang === 'py') {
+      out.push(highlightPythonLine(line, pyState));
+    } else if (fenceLang === 'html' || fenceLang === 'htm') {
+      out.push(highlightHtmlLine(line, htmlState));
+    } else if (fenceLang === 'csv' || fenceLang === 'tsv') {
+      out.push(highlightCsvLine(line));
+    } else if (fenceLang === 'markdown' || fenceLang === 'md') {
+      out.push(highlightMarkdownLine(line));
+    } else {
+      out.push(escapeHtml(line));
+    }
+  }
+  return out.join('\n');
+}
+
+/* ================= 编辑器行为 ================= */
+
+function updateGutter(text) {
+  const count = text.split('\n').length;
+  if (count !== gutterCount) {
+    gutterCount = count;
+    const parts = [];
+    for (let i = 1; i <= count; i++) parts.push('<div>' + i + '</div>');
+    gutterInner.innerHTML = parts.join('');
+    const digits = String(count).length;
+    gutterEl.style.width = Math.max(52, 26 + digits * 8) + 'px';
+  }
+  gutterInner.style.transform = 'translateY(' + (-editor.scrollTop) + 'px)';
+}
+
+function syncEditorScroll() {
+  highlightEl.scrollTop = editor.scrollTop;
+  highlightEl.scrollLeft = editor.scrollLeft;
+  gutterInner.style.transform = 'translateY(' + (-editor.scrollTop) + 'px)';
+}
+
+function refreshEditor() {
+  highlightEl.innerHTML = highlightDocument(editor.value) + '\n';
+  updateGutter(editor.value);
+  syncEditorScroll();
+  updateStatus();
+  scheduleVscodeEdit();
+}
+
+function syncEditorValue(text) {
+  if (editor.value === text) return;
+  const selStart = Math.min(editor.selectionStart, text.length);
+  const selEnd = Math.min(editor.selectionEnd, text.length);
+  const scrollTop = editor.scrollTop;
+  const scrollLeft = editor.scrollLeft;
+  editor.value = text;
+  editor.setSelectionRange(selStart, selEnd);
+  editor.scrollTop = scrollTop;
+  editor.scrollLeft = scrollLeft;
+  refreshEditor();
+}
+
+function updateStatus() {
+  const value = editor.value;
+  const pos = editor.selectionStart || 0;
+  const before = value.slice(0, pos);
+  const line = before.split('\n').length;
+  const col = pos - before.lastIndexOf('\n');
+  statPos.textContent = '行 ' + line + ', 列 ' + col;
+  const blockCount = parseDocument(value).blocks.length;
+  statCount.textContent = value.length + ' 字符 · ' + blockCount + ' 个块';
+}
+
+function fenceLangAt(text, pos) {
+  const lines = text.slice(0, pos).split('\n');
+  let lang = null;
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^```([\w+-]*)\s*$/.exec(lines[i]);
+    if (!m) continue;
+    lang = lang ? null : (m[1] || '').toLowerCase();
+  }
+  return lang;
+}
+
+function insertTextAtCursor(text) {
+  editor.focus();
+  let inserted = false;
+  try {
+    inserted = document.execCommand('insertText', false, text);
+  } catch (err) {
+    inserted = false;
+  }
+  if (!inserted) {
+    const start = editor.selectionStart;
+    const end = editor.selectionEnd;
+    editor.setRangeText(text, start, end, 'end');
+    editor.dispatchEvent(new Event('input'));
+  }
+  refreshEditor();
+  schedulePreview();
+}
+
+function handleTab(event) {
+  event.preventDefault();
+  const lang = fenceLangAt(editor.value, editor.selectionStart);
+  insertTextAtCursor(lang === 'python' ? '    ' : '  ');
+}
+
+function handleOutdent(event) {
+  event.preventDefault();
+  const value = editor.value;
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+  const segment = value.slice(lineStart, end);
+  const replaced = segment.replace(/^(?: {1,4}|\t)/, '');
+  if (replaced === segment) return;
+  editor.setSelectionRange(lineStart, end);
+  document.execCommand('insertText', false, replaced);
+  refreshEditor();
+  schedulePreview();
+}
+
+function handleEnter(event) {
+  const value = editor.value;
+  const pos = editor.selectionStart;
+  if (pos !== editor.selectionEnd) return;
+  const lineStart = value.lastIndexOf('\n', pos - 1) + 1;
+  const line = value.slice(lineStart, pos);
+  const indent = /^[ \t]*/.exec(line)[0];
+  const lang = fenceLangAt(value, pos);
+  const extra = lang === 'python' && /:\s*$/.test(line.trimEnd()) ? '    ' : '';
+  if (indent || extra) {
+    event.preventDefault();
+    insertTextAtCursor('\n' + indent + extra);
+  }
+}
+
+/* ================= 预览渲染 ================= */
+
+function schedulePreview() {
+  if (state.mode === 'edit') return;
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(function () {
+    if (state.mode !== 'edit') renderPreview();
+  }, 260);
+}
+
+function renderPreview() {
+  if (state.htmlDoc) {
+    renderHtmlDocPreview();
+    return;
+  }
+  previewEl.className = 'doc';
+  const scrollTop = previewScroll.scrollTop;
+  const parsed = parseDocument(state.text);
+  state.blocks = parsed.blocks;
+  previewEl.innerHTML = '';
+
+  if (!parsed.blocks.length) {
+    const empty = document.createElement('div');
+    empty.className = 'doc-empty';
+    empty.textContent = '在左侧输入 Markdown 文本，或使用代码围栏（python / html / csv / markdown / raw）开始写作。';
+    previewEl.appendChild(empty);
+    updateStatus();
+    return;
+  }
+
+  parsed.blocks.forEach(function (block, index) {
+    const card = renderBlock(block, index);
+    if (state.mode === 'preview' && block.fenced) {
+      const actions = card.querySelector('.block-actions');
+      if (actions) actions.appendChild(makeDeleteButton(block));
+    }
+    previewEl.appendChild(card);
+  });
+  previewScroll.scrollTop = scrollTop;
+  updateStatus();
+}
+
+function renderBlock(block, index) {
+  if (block.type === 'markdown') {
+    return block.fenced ? renderMarkdownCard(block, index) : renderMarkdownTextBlock(block, index);
+  }
+  if (block.type === 'html') return renderHtmlCard(block, index);
+  if (block.type === 'csv') return renderCsvCard(block, index);
+  if (block.type === 'raw') return renderRawCard(block, index);
+  if (block.type === 'script') return renderScriptCard(block, index);
+  if (block.type === 'svg') return renderSvgCard(block, index);
+  if (block.type === 'python') return renderPythonCard(block, index);
+  return renderCodeCard(block, index);
+}
+
+function blockLabel(type) {
+  return { python: 'Python', html: 'HTML', svg: 'SVG 图表', csv: 'CSV', markdown: 'Markdown', raw: '原文', code: '代码' }[type] || '代码';
+}
+
+function dotClass(type) {
+  if (type === 'markdown') return 'dot-md';
+  if (type === 'python') return 'dot-py';
+  if (type === 'html') return 'dot-html';
+  if (type === 'svg') return 'dot-svg';
+  if (type === 'csv') return 'dot-csv';
+  if (type === 'raw') return 'dot-raw';
+  return 'dot-md';
+}
+
+function makeMiniButton(label, extraClass) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'mini-btn' + (extraClass ? ' ' + extraClass : '');
+  btn.textContent = label;
+  return btn;
+}
+
+function makeDeleteButton(block) {
+  const btn = makeMiniButton('删除', 'delete');
+  btn.title = '删除该围栏块';
+  let armed = false;
+  let timer = null;
+  const reset = function () {
+    armed = false;
+    btn.classList.remove('confirm');
+    btn.textContent = '删除';
+    if (timer) { clearTimeout(timer); timer = null; }
+  };
+  btn.addEventListener('click', function (event) {
+    event.stopPropagation();
+    if (!armed) {
+      armed = true;
+      btn.classList.add('confirm');
+      btn.textContent = '确认删除';
+      timer = setTimeout(reset, 3000);
+      return;
+    }
+    if (timer) clearTimeout(timer);
+    deleteFencedBlock(block);
+  });
+  return btn;
+}
+
+function deleteFencedBlock(block) {
+  if (!block || !block.fenced) return;
+  if (editing) finishBlockEdit(false);
+  const text = state.text;
+  const start = block.startOffset;
+  let end = block.endOffset;
+  let trailing = 0;
+  while (trailing < 2 && text.charAt(end + trailing) === '\n') trailing++;
+  end += trailing;
+  if (start < 0 || end <= start) return;
+  const next = text.slice(0, start) + text.slice(end);
+  const caret = Math.min(start, next.length);
+  state.text = next;
+  syncEditorValue(next);
+  editor.setSelectionRange(caret, caret);
+  renderPreview();
+  toast('已删除围栏块');
+}
+
+function createBlockCard(block, index, type, metaText) {
+  const card = document.createElement('section');
+  card.className = 'block block-' + type;
+  card.dataset.index = String(index);
+
+  const head = document.createElement('header');
+  head.className = 'block-head';
+
+  const badge = document.createElement('span');
+  badge.className = 'badge';
+  badge.innerHTML = '<i class="dot ' + dotClass(type) + '"></i>' + escapeHtml(blockLabel(type));
+  head.appendChild(badge);
+
+  const meta = document.createElement('span');
+  meta.className = 'block-meta';
+  meta.textContent = metaText || '';
+  head.appendChild(meta);
+
+  const actions = document.createElement('div');
+  actions.className = 'block-actions';
+  head.appendChild(actions);
+
+  card.appendChild(head);
+
+  const body = document.createElement('div');
+  body.className = 'block-body';
+  card.appendChild(body);
+
+  return { card: card, head: head, actions: actions, body: body, meta: meta };
+}
+
+function makeBlockTextarea(content) {
+  const ta = document.createElement('textarea');
+  ta.className = 'block-editor';
+  ta.spellcheck = false;
+  ta.value = content;
+  const lines = content.split('\n').length;
+  ta.style.minHeight = Math.min(420, Math.max(130, lines * 22 + 32)) + 'px';
+  return ta;
+}
+
+function createLiveCodeEditor(block, highlight) {
+  const wrap = document.createElement('div');
+  wrap.className = 'code-live';
+
+  const view = document.createElement('pre');
+  view.className = 'code-view code-live-view';
+  view.setAttribute('aria-hidden', 'true');
+
+  const input = document.createElement('textarea');
+  input.className = 'code-live-input';
+  input.spellcheck = false;
+  input.wrap = 'off';
+  input.value = block.content;
+
+  let start = block.bodyStartOffset;
+  let end = block.bodyEndOffset;
+  let length = block.content.length;
+
+  function paint() {
+    view.innerHTML = (highlight ? highlight(input.value) : escapeHtml(input.value)) + '\n';
+    view.scrollTop = input.scrollTop;
+    view.scrollLeft = input.scrollLeft;
+  }
+
+  function commit() {
+    const value = input.value;
+    const next = state.text.slice(0, start) + value + state.text.slice(end);
+    const delta = value.length - length;
+    length = value.length;
+    end = start + length;
+    block.content = value;
+    block.bodyEndOffset = end;
+    block.endOffset += delta;
+    state.text = next;
+    syncEditorValue(next);
+    syncBlocks();
+    paint();
+  }
+
+  function syncBlocks() {
+    const parsed = parseDocument(state.text);
+    if (parsed.blocks.length !== state.blocks.length) return;
+    for (let i = 0; i < parsed.blocks.length; i++) {
+      const source = parsed.blocks[i];
+      const target = state.blocks[i];
+      if (!target) continue;
+      target.startOffset = source.startOffset;
+      target.endOffset = source.endOffset;
+      target.bodyStartOffset = source.bodyStartOffset;
+      target.bodyEndOffset = source.bodyEndOffset;
+      target.startLine = source.startLine;
+      target.endLine = source.endLine;
+    }
+    start = block.bodyStartOffset;
+    end = block.bodyEndOffset;
+  }
+
+  input.addEventListener('input', commit);
+  input.addEventListener('scroll', function () {
+    view.scrollTop = input.scrollTop;
+    view.scrollLeft = input.scrollLeft;
+  });
+  input.addEventListener('keydown', function (event) {
+    if (event.key !== 'Tab' || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    input.setRangeText('    ', input.selectionStart, input.selectionEnd, 'end');
+    commit();
+  });
+
+  paint();
+  wrap.appendChild(view);
+  wrap.appendChild(input);
+  return wrap;
+}
+
+function bindBlockEditor(ta, baseText, start, end) {
+  ta.addEventListener('input', function () {
+    if (!editing || editing.ta !== ta) return;
+    const next = baseText.slice(0, start) + ta.value + baseText.slice(end);
+    state.text = next;
+    if (editing.block) editing.block.content = ta.value;
+    syncEditorValue(next);
+  });
+  ta.addEventListener('contextmenu', function (event) {
+    if (ta.selectionStart === ta.selectionEnd) return;
+    event.preventDefault();
+    editRawTarget = ta;
+    const menu = document.getElementById('contextMenu');
+    if (!menu) return;
+    menu.innerHTML =
+      '<div class="insert-label">选中内容</div>' +
+      '<button type="button" data-edit-raw="1"><i class="dot dot-raw"></i>行内原文标签' +
+      '<span class="menu-hint">&lt;raw&gt;</span></button>';
+    menu.hidden = false;
+    menu.style.left = '0px';
+    menu.style.top = '0px';
+    const rect = menu.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(event.clientX, window.innerWidth - rect.width - 8)) + 'px';
+    menu.style.top = Math.max(8, Math.min(event.clientY, window.innerHeight - rect.height - 8)) + 'px';
+  });
+}
+
+function finishBlockEdit(rerender) {
+  if (!editing) return;
+  const current = editing;
+  editing = null;
+  if (current.wrap) current.wrap.classList.remove('editing');
+  if (current.card) current.card.classList.remove('editing');
+  if (rerender) renderPreview();
+}
+
+/* ---- 普通 Markdown 文本块 ---- */
+
+function renderMarkdownTextBlock(block, index) {
+  const wrap = document.createElement('div');
+  wrap.className = 'md-block';
+  wrap.dataset.index = String(index);
+
+  const content = document.createElement('div');
+  content.className = 'md-rendered';
+  content.innerHTML = renderMarkdown(block.content);
+  wrap.appendChild(content);
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'md-edit-btn';
+  btn.textContent = '编辑';
+  btn.addEventListener('click', function () {
+    if (editing) { finishBlockEdit(true); return; }
+    startInlineMarkdownEdit(wrap, block, index);
+    btn.textContent = '完成';
+  });
+  wrap.appendChild(btn);
+  return wrap;
+}
+
+function startInlineMarkdownEdit(wrap, block, index) {
+  const content = wrap.querySelector('.md-rendered');
+  if (!content) return;
+  const ta = makeBlockTextarea(block.content);
+  const baseText = state.text;
+  editing = {
+    wrap: wrap,
+    card: null,
+    ta: ta,
+    baseText: baseText,
+    start: block.startOffset,
+    end: block.endOffset,
+    index: index,
+    block: block
+  };
+  wrap.classList.add('editing');
+  content.replaceWith(ta);
+  bindBlockEditor(ta, baseText, block.startOffset, block.endOffset);
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+}
+
+/* ---- 可切换编辑的分栏卡片 ---- */
+
+function startCardEdit(card, body, block, index) {
+  const ta = makeBlockTextarea(block.content);
+  const start = block.fenced ? block.bodyStartOffset : block.startOffset;
+  const end = block.fenced ? block.bodyEndOffset : block.endOffset;
+  const baseText = state.text;
+  editing = {
+    wrap: null,
+    card: card,
+    body: body,
+    ta: ta,
+    baseText: baseText,
+    start: start,
+    end: end,
+    index: index,
+    block: block
+  };
+  card.classList.add('editing');
+  body.innerHTML = '';
+  body.appendChild(ta);
+  bindBlockEditor(ta, baseText, start, end);
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+}
+
+function addEditToggle(actions, card, body, block, index) {
+  const btn = makeMiniButton('编辑');
+  btn.addEventListener('click', function () {
+    if (editing && editing.card === card) {
+      finishBlockEdit(true);
+      return;
+    }
+    if (editing) {
+      finishBlockEdit(true);
+      return;
+    }
+    startCardEdit(card, body, block, index);
+    btn.textContent = '预览';
+    btn.classList.add('active');
+    btn.title = '切回预览';
+  });
+  actions.appendChild(btn);
+  return btn;
+}
+
+/* ---- HTML ---- */
+
+function buildHeightScript(frameId) {
+  return '<' + 'script>(function(){' +
+    'function post(){try{parent.postMessage({__mixedHeight:true,id:' + JSON.stringify(frameId) +
+    ',height:document.documentElement.scrollHeight},"*")}catch(e){}}' +
+    'var timer=null;function later(){clearTimeout(timer);timer=setTimeout(post,60)}' +
+    'if(window.ResizeObserver){new ResizeObserver(later).observe(document.documentElement)}' +
+    'window.addEventListener("load",post);window.addEventListener("resize",later);post()' +
+    '})();<' + '/script>';
+}
+
+function buildHtmlDocument(content, frameId) {
+  const base = '<style>html,body{margin:0}body{padding:16px;background:#fff;color:#0f172a;' +
+    'font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;' +
+    'line-height:1.6}img{max-width:100%}</style>';
+  return '<!DOCTYPE html><html><head><meta charset="utf-8">' + base +
+    '</head><body>' + content + buildHeightScript(frameId) + '</body></html>';
+}
+
+function createHtmlFrame(block) {
+  const frame = document.createElement('iframe');
+  const frameId = 'frame-' + (++frameSeq);
+  frame.className = 'html-frame';
+  frame.setAttribute('sandbox', 'allow-scripts');
+  frame.setAttribute('data-frame-id', frameId);
+  frame.style.height = '120px';
+  frame.srcdoc = buildHtmlDocument(block.content, frameId);
+  return frame;
+}
+
+function renderHtmlDocPreview() {
+  state.blocks = [];
+  previewEl.className = 'doc doc-html';
+  previewEl.innerHTML = '';
+  const text = state.text || '';
+  const full = /<html[\s>]/i.test(text) || /<!DOCTYPE\s+html/i.test(text);
+  const frame = document.createElement('iframe');
+  frame.className = 'html-frame html-doc-frame';
+  frame.setAttribute('sandbox', 'allow-scripts');
+  frame.setAttribute('title', 'HTML 渲染预览');
+  frame.srcdoc = full ? text : buildHtmlDocument(text, 'html-doc');
+  previewEl.appendChild(frame);
+  updateStatus();
+}
+
+function renderHtmlCard(block, index) {
+  const view = createBlockCard(block, index, 'html', '沙箱渲染');
+  const copy = makeMiniButton('复制');
+  copy.addEventListener('click', function () { copyText(block.content, copy); });
+  view.actions.appendChild(copy);
+  addEditToggle(view.actions, view.card, view.body, block, index);
+  view.body.appendChild(createHtmlFrame(block));
+  return view.card;
+}
+
+/* ---- SVG ---- */
+
+function buildSvgDocument(content, frameId) {
+  const base = '<style>html,body{margin:0}body{padding:14px;background:#fff;box-sizing:border-box;' +
+    'display:flex;align-items:center;justify-content:center}' +
+    'svg{display:block;width:100%;height:auto;max-width:100%}</style>';
+  return '<!DOCTYPE html><html><head><meta charset="utf-8">' + base +
+    '</head><body>' + content + buildHeightScript(frameId) + '</body></html>';
+}
+
+function createSvgFrame(block) {
+  const frame = document.createElement('iframe');
+  const frameId = 'frame-' + (++frameSeq);
+  frame.className = 'html-frame';
+  frame.setAttribute('sandbox', 'allow-scripts');
+  frame.setAttribute('data-frame-id', frameId);
+  frame.style.height = '120px';
+  frame.srcdoc = buildSvgDocument(block.content, frameId);
+  return frame;
+}
+
+function renderSvgCard(block, index) {
+  const view = createBlockCard(block, index, 'svg', '沙箱预览 · 自动缩放');
+  const copy = makeMiniButton('复制');
+  copy.addEventListener('click', function () { copyText(block.content, copy); });
+  view.actions.appendChild(copy);
+  addEditToggle(view.actions, view.card, view.body, block, index);
+  view.body.appendChild(createSvgFrame(block));
+  return view.card;
+}
+
+/* ---- CSV ---- */
+
+function renderCsvCard(block, index) {
+  const rows = parseCSV(block.content);
+  const cols = rows.reduce(function (max, row) { return Math.max(max, row.length); }, 0);
+  const meta = rows.length ? rows.length + ' 行 × ' + cols + ' 列' : '空表格';
+  const view = createBlockCard(block, index, 'csv', meta);
+
+  const copy = makeMiniButton('复制');
+  copy.addEventListener('click', function () { copyText(block.content, copy); });
+  view.actions.appendChild(copy);
+  addEditToggle(view.actions, view.card, view.body, block, index);
+  view.body.innerHTML = buildCsvTable(rows);
+  return view.card;
+}
+
+/* ---- 原样输出 ---- */
+
+function renderRawCard(block, index) {
+  const view = createBlockCard(block, index, 'raw', '原样显示 · 不解析');
+
+  const copy = makeMiniButton('复制');
+  copy.addEventListener('click', function () { copyText(block.content, copy); });
+  view.actions.appendChild(copy);
+
+  const pre = document.createElement('pre');
+  pre.className = 'raw-view';
+  pre.textContent = block.content;
+  view.body.appendChild(pre);
+  return view.card;
+}
+
+/* ---- Markdown 围栏块 ---- */
+
+function renderMarkdownCard(block, index) {
+  const view = createBlockCard(block, index, 'markdown', 'Markdown 块');
+  view.body.className = 'block-body md-body';
+
+  const copy = makeMiniButton('复制');
+  copy.addEventListener('click', function () { copyText(block.content, copy); });
+  view.actions.appendChild(copy);
+  addEditToggle(view.actions, view.card, view.body, block, index);
+
+  const rendered = document.createElement('div');
+  rendered.className = 'md-rendered';
+  rendered.innerHTML = renderMarkdown(block.content);
+  view.body.appendChild(rendered);
+  return view.card;
+}
+
+/* ================= Python 运行时 ================= */
+
+function readPyString(py, expression) {
+  try {
+    const value = py.runPython(expression);
+    return value == null ? '' : String(value);
+  } catch (err) {
+    return '';
+  }
+}
+
+function applyPyRuntimeInfo() {
+  if (!pyRuntimeInfo) return;
+  pyPath.textContent = (pyRuntimeInfo.pyodide ? 'Pyodide ' + pyRuntimeInfo.pyodide + ' · ' : '') +
+    pyRuntimeInfo.indexUrl;
+  pyPath.title = pyRuntimeInfo.tooltip;
+  pyChip.title = pyRuntimeInfo.tooltip;
+  pyPath.classList.remove('editable');
+  pyPath.hidden = false;
+}
+
+function setPyStatus(kind, text) {
+  pyChip.className = 'py-chip' + (kind ? ' ' + kind : '');
+  pyStatusText.textContent = text;
+  if (kind !== 'ready') {
+    pyPath.hidden = true;
+    pyPath.textContent = '';
+    pyPath.title = '';
+    pyChip.title = '';
+    pyPath.classList.remove('editable');
+  }
+}
+
+function loadPyodideRuntime() {
+  if (pyodidePromise) return pyodidePromise;
+  if (state.pyRuntime === 'pyodide') setPyStatus('loading', 'Python 加载中…');
+  pyodidePromise = new Promise(function (resolve, reject) {
+    const boot = async function () {
+      try {
+        if (typeof globalThis.loadPyodide !== 'function') {
+          throw new Error('Pyodide 脚本未就绪');
+        }
+        const py = await globalThis.loadPyodide({ indexURL: PYODIDE_INDEX });
+        py.runPython(
+          'import sys, io\n' +
+          '_stdout = io.StringIO()\n' +
+          '_stderr = io.StringIO()\n' +
+          'sys.stdout = _stdout\n' +
+          'sys.stderr = _stderr'
+        );
+        const pythonVersion = readPyString(py, 'import platform; platform.python_version()');
+        const executable = readPyString(py, 'import sys; sys.executable');
+        const pyodideVersion = (PYODIDE_INDEX.match(/\/v([^/]+)\//) || [])[1] || '';
+        const titleParts = [];
+        if (pythonVersion) titleParts.push('Python ' + pythonVersion);
+        if (pyodideVersion) titleParts.push('Pyodide ' + pyodideVersion);
+        pyRuntimeInfo = {
+          pyodide: pyodideVersion,
+          indexUrl: PYODIDE_INDEX,
+          tooltip: titleParts.join(' · ') +
+            '\n运行时路径: ' + PYODIDE_INDEX +
+            (executable ? '\nsys.executable: ' + executable : '')
+        };
+        if (state.pyRuntime === 'pyodide') {
+          setPyStatus('ready', 'Python 就绪');
+          applyPyRuntimeInfo();
+        }
+        resolve(py);
+      } catch (err) {
+        pyodidePromise = null;
+        const failed = document.getElementById('pyodide-script');
+        if (failed) failed.remove();
+        if (state.pyRuntime === 'pyodide') setPyStatus('error', 'Python 加载失败');
+        reject(err);
+      }
+    };
+    let script = document.getElementById('pyodide-script');
+    if (script && typeof globalThis.loadPyodide === 'function') { boot(); return; }
+    if (script) script.remove();
+    script = document.createElement('script');
+    script.id = 'pyodide-script';
+    script.src = PYODIDE_INDEX + 'pyodide.js';
+    script.async = true;
+    script.onload = boot;
+    script.onerror = function () {
+      script.remove();
+      pyodidePromise = null;
+      if (state.pyRuntime === 'pyodide') setPyStatus('error', 'Python 加载失败');
+      reject(new Error('无法加载 Pyodide。首次执行 Python 需要联网下载运行时，请检查网络后重试。'));
+    };
+    document.head.appendChild(script);
+  });
+  return pyodidePromise;
+}
+
+async function execPyodide(code) {
+  const py = await loadPyodideRuntime();
+  py.runPython(
+    'sys.stdout = _stdout; sys.stderr = _stderr\n' +
+    '_stdout.seek(0); _stdout.truncate(0)\n' +
+    '_stderr.seek(0); _stderr.truncate(0)'
+  );
+  const started = performance.now();
+  let error = '';
+  try {
+    await py.runPythonAsync(code);
+  } catch (err) {
+    error = String((err && err.message) || err);
+  }
+  let stdout = '';
+  let stderr = '';
+  try {
+    stdout = py.runPython('_stdout.getvalue()');
+    stderr = py.runPython('_stderr.getvalue()');
+  } catch (err) { /* 忽略读取错误 */ }
+  return {
+    stdout: stdout,
+    stderr: stderr,
+    error: error,
+    ms: Math.round(performance.now() - started)
+  };
+}
+
+/* ---- 本地 Python 运行时选择 ---- */
+
+function persistPyPrefs() {
+  try {
+    localStorage.setItem(PY_RUNTIME_KEY, state.pyRuntime);
+    localStorage.setItem(PY_PATH_KEY, state.localPythonPath || '');
+  } catch (err) { /* ignore */ }
+}
+
+function updatePyRuntimeOption() {
+  const option = pyRuntimeSelect.querySelector('option[value="local"]');
+  if (!option) return;
+  option.disabled = !state.localServerAvailable;
+  option.textContent = state.localServerAvailable ? '本地 Python' : '本地 Python（需服务）';
+  if (state.localServerAvailable) {
+    pyRuntimeSelect.title = state.serverPython && state.serverPython.executable
+      ? '服务默认 Python: ' + state.serverPython.executable
+      : '本地 Python 可用';
+  } else {
+    pyRuntimeSelect.title = '未检测到本地服务：在 IDE_ 目录运行 python server.py';
+  }
+}
+
+async function checkLocalPython(path) {
+  const controller = new AbortController();
+  const timer = setTimeout(function () { controller.abort(); }, 15000);
+  try {
+    const res = await fetch('api/python/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ python: path }),
+      signal: controller.signal,
+      cache: 'no-store'
+    });
+    const data = await res.json().catch(function () { return {}; });
+    if (!res.ok || !data.ok) {
+      return { ok: false, error: data.error || ('检测失败 HTTP ' + res.status) };
+    }
+    return { ok: true, executable: data.executable || path, version: data.version || '' };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err && err.name === 'AbortError'
+        ? '检测超时'
+        : (VSCODE ? '扩展进程未响应' : '无法连接本地服务，请确认 python server.py 已启动')
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function detectLocalPython() {
+  const controller = new AbortController();
+  const timer = setTimeout(function () { controller.abort(); }, 1800);
+  try {
+    const res = await fetch('api/python/info', { cache: 'no-store', signal: controller.signal });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const info = await res.json();
+    if (!info || !info.ok) throw new Error('invalid info');
+    state.localServerAvailable = true;
+    state.serverPython = { executable: info.executable || '', version: info.version || '' };
+  } catch (err) {
+    state.localServerAvailable = VSCODE ? true : false;
+    state.serverPython = null;
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (VSCODE && state.localServerAvailable && state.serverPython &&
+      state.serverPython.executable && !state.localPythonPath) {
+    state.localPythonPath = state.serverPython.executable;
+  }
+
+  if (state.localServerAvailable && state.localPythonPath) {
+    const checked = await checkLocalPython(state.localPythonPath);
+    state.localPyInfo = checked.ok
+      ? { executable: checked.executable, version: checked.version }
+      : null;
+  }
+
+  updatePyRuntimeOption();
+
+  if (state.pyRuntime === 'local' && (!state.localServerAvailable || !state.localPyInfo)) {
+    if (VSCODE) {
+      state.pyRuntime = 'local';
+    } else {
+      state.pyRuntime = 'pyodide';
+      persistPyPrefs();
+      toast('本地 Python 未就绪，已使用浏览器 Pyodide');
+    }
+  }
+  applyPyRuntimeUI();
+  if (VSCODE && state.pyRuntime === 'local' && !state.localPyInfo) {
+    setPyStatus('error', '未找到 Python，请设置 mixedEditor.pythonPath');
+  }
+  detectScriptRunners();
+}
+
+function applyPyRuntimeUI() {
+  pyRuntimeSelect.value = state.pyRuntime;
+  if (state.pyRuntime === 'local') {
+    const info = state.localPyInfo;
+    if (info) {
+      setPyStatus('ready', '本地 Python 就绪');
+      const exe = info.executable || state.localPythonPath;
+      const title = '本地 Python ' + (info.version || '') +
+        '\n解释器: ' + exe +
+        '\n点击路径可修改';
+      pyPath.textContent = exe;
+      pyPath.title = title;
+      pyChip.title = title;
+      pyPath.hidden = false;
+      pyPath.classList.add('editable');
+    } else {
+      setPyStatus('', '未设置本地 Python');
+    }
+    return;
+  }
+  if (pyRuntimeInfo) {
+    setPyStatus('ready', 'Python 就绪');
+    applyPyRuntimeInfo();
+  } else {
+    setPyStatus('', 'Python 未加载');
+  }
+}
+
+async function execLocalPython(code) {
+  if (!state.localServerAvailable) {
+    throw new Error(VSCODE ? '扩展进程不可用' : '本地服务未启动：请在 IDE_ 目录运行 python server.py');
+  }
+  if (!state.localPythonPath) {
+    throw new Error('请先设置本地 python.exe 路径');
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(function () { controller.abort(); }, 120000);
+  try {
+    const res = await fetch('api/python/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: code, python: state.localPythonPath }),
+      signal: controller.signal,
+      cache: 'no-store'
+    });
+    const data = await res.json().catch(function () { return {}; });
+    if (!res.ok) {
+      throw new Error(data.error || ('本地服务返回 HTTP ' + res.status));
+    }
+    if (data.executable) {
+      state.localPyInfo = { executable: data.executable, version: data.version || '' };
+      updatePyRuntimeOption();
+      if (state.pyRuntime === 'local') applyPyRuntimeUI();
+    }
+    return {
+      stdout: data.stdout || '',
+      stderr: data.stderr || '',
+      error: data.error || '',
+      ms: data.ms || 0
+    };
+  } catch (err) {
+    if (state.pyRuntime === 'local') setPyStatus('error', '本地 Python 不可用');
+    if (err && err.name === 'AbortError') {
+      throw new Error('本地 Python 执行超时（120 秒）');
+    }
+    throw new Error('本地 Python 调用失败：' + ((err && err.message) || err));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function execPython(code) {
+  if (state.pyRuntime === 'local') return execLocalPython(code);
+  return execPyodide(code);
+}
+
+function openPyPathModal(errorText) {
+  pyPathInput.value = state.localPythonPath ||
+    (state.serverPython && state.serverPython.executable) || '';
+  if (errorText) {
+    pyPathStatus.textContent = errorText;
+    pyPathStatus.className = 'modal-status error';
+  } else if (state.localServerAvailable) {
+    pyPathStatus.textContent = state.serverPython && state.serverPython.executable
+      ? '服务默认 Python：' + state.serverPython.executable
+      : '本地服务已就绪，请填写 python.exe 完整路径';
+    pyPathStatus.className = 'modal-status';
+  } else {
+    pyPathStatus.textContent = VSCODE
+      ? '扩展进程未响应，请重试'
+      : '未检测到本地服务，请先在 IDE_ 目录运行 python server.py';
+    pyPathStatus.className = 'modal-status error';
+  }
+  pyModal.hidden = false;
+  setTimeout(function () {
+    pyPathInput.focus();
+    pyPathInput.select();
+  }, 30);
+}
+
+function closePyPathModal() {
+  pyModal.hidden = true;
+}
+
+async function savePyPath() {
+  const path = pyPathInput.value.trim();
+  if (!path) {
+    pyPathStatus.textContent = '请填写 python.exe 的完整路径';
+    pyPathStatus.className = 'modal-status error';
+    return;
+  }
+  if (!state.localServerAvailable) {
+    pyPathStatus.textContent = VSCODE
+      ? '扩展进程未响应'
+      : '未检测到本地服务，请先运行 python server.py';
+    pyPathStatus.className = 'modal-status error';
+    return;
+  }
+  pyPathSave.disabled = true;
+  pyPathSave.textContent = '检测中…';
+  pyPathStatus.textContent = '正在检测…';
+  pyPathStatus.className = 'modal-status';
+
+  const checked = await checkLocalPython(path);
+
+  pyPathSave.disabled = false;
+  pyPathSave.textContent = '检测并保存';
+
+  if (!checked.ok) {
+    pyPathStatus.textContent = checked.error || '检测失败';
+    pyPathStatus.className = 'modal-status error';
+    return;
+  }
+
+  state.localPythonPath = path;
+  state.localPyInfo = { executable: checked.executable, version: checked.version };
+  state.pyRuntime = 'local';
+  persistPyPrefs();
+  closePyPathModal();
+  updatePyRuntimeOption();
+  applyPyRuntimeUI();
+  refreshPythonMeta();
+  toast('已切换到本地 Python：' + state.localPyInfo.executable);
+}
+
+async function handlePyRuntimeChange() {
+  const wanted = pyRuntimeSelect.value === 'local' ? 'local' : 'pyodide';
+  if (wanted === state.pyRuntime) {
+    applyPyRuntimeUI();
+    return;
+  }
+  if (wanted === 'pyodide') {
+    state.pyRuntime = 'pyodide';
+    persistPyPrefs();
+    applyPyRuntimeUI();
+    refreshPythonMeta();
+    toast('已切换到浏览器 Pyodide');
+    return;
+  }
+  if (!state.localServerAvailable) {
+    pyRuntimeSelect.value = state.pyRuntime;
+    toast('未检测到本地服务：请在 IDE_ 目录运行 python server.py');
+    return;
+  }
+  if (!state.localPythonPath) {
+    pyRuntimeSelect.value = state.pyRuntime;
+    openPyPathModal();
+    return;
+  }
+
+  let info = state.localPyInfo;
+  if (!info) {
+    const checked = await checkLocalPython(state.localPythonPath);
+    if (!checked.ok) {
+      pyRuntimeSelect.value = state.pyRuntime;
+      openPyPathModal(checked.error || 'Python 路径不可用');
+      return;
+    }
+    info = { executable: checked.executable, version: checked.version };
+    state.localPyInfo = info;
+  }
+
+  state.pyRuntime = 'local';
+  persistPyPrefs();
+  applyPyRuntimeUI();
+  refreshPythonMeta();
+  toast('已切换到本地 Python');
+}
+
+function refreshPythonMeta() {
+  if (editing) finishBlockEdit(false);
+  renderPreview();
+}
+
+/* ================= Python 块 ================= */
+
+function renderPythonCard(block, index) {
+  const runtimeName = state.pyRuntime === 'local' ? '本地 Python' : 'Pyodide';
+  const view = createBlockCard(block, index, 'python', runtimeName + ' · 共享命名空间');
+
+  const copy = makeMiniButton('复制');
+  copy.addEventListener('click', function () { copyText(block.content, copy); });
+  view.actions.appendChild(copy);
+
+  const runBtn = makeMiniButton('运行', 'run');
+  view.actions.appendChild(runBtn);
+
+  view.body.appendChild(createLiveCodeEditor(block, highlightPythonCode));
+
+  const output = document.createElement('div');
+  output.className = 'py-output';
+  output.hidden = true;
+  output.innerHTML =
+    '<div class="py-output-head"><span>输出</span><span class="py-time"></span></div>' +
+    '<pre class="py-out"></pre>';
+  view.body.appendChild(output);
+
+  const handler = async function () {
+    if (runBtn.disabled) return;
+    const outPre = output.querySelector('.py-out');
+    const timeEl = output.querySelector('.py-time');
+    runBtn.disabled = true;
+    runBtn.textContent = '运行中…';
+    output.hidden = false;
+    outPre.classList.remove('has-error');
+    outPre.textContent = '正在准备 Python 运行时（首次执行需下载约 10MB）…';
+    timeEl.textContent = '';
+    const started = performance.now();
+
+    try {
+      const result = await execPython(block.content);
+      let text = result.stdout || '';
+      if (result.stderr) text += (text ? '\n' : '') + result.stderr;
+      if (result.error) text += (text ? '\n' : '') + result.error;
+      if (!text.trim()) text = '(无输出，使用 print() 查看结果)';
+      outPre.textContent = text;
+      outPre.classList.toggle('has-error', Boolean(result.error || result.stderr.trim()));
+      timeEl.textContent = result.ms + ' ms';
+    } catch (err) {
+      outPre.textContent = String((err && err.message) || err);
+      outPre.classList.add('has-error');
+      timeEl.textContent = Math.round(performance.now() - started) + ' ms';
+    } finally {
+      runBtn.disabled = false;
+      runBtn.textContent = '运行';
+    }
+  };
+
+  runBtn.addEventListener('click', handler);
+  view.card.__runPython = handler;
+  return view.card;
+}
+
+/* ================= 服务端脚本块 ================= */
+
+async function execScript(lang, code) {
+  if (!state.localServerAvailable) {
+    throw new Error(VSCODE ? '扩展进程不可用' : '本地服务未启动：请在 IDE_ 目录运行 python server.py');
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(function () { controller.abort(); }, 120000);
+  try {
+    const res = await fetch('api/script/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lang: lang, code: code }),
+      signal: controller.signal,
+      cache: 'no-store'
+    });
+    const data = await res.json().catch(function () { return {}; });
+    if (!res.ok) {
+      throw new Error(data.error || ('HTTP ' + res.status));
+    }
+    return {
+      stdout: data.stdout || '',
+      stderr: data.stderr || '',
+      error: data.error || '',
+      ms: data.ms || 0
+    };
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      throw new Error('脚本执行超时（120 秒）');
+    }
+    throw new Error('脚本调用失败：' + ((err && err.message) || err));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function renderScriptCard(block, index) {
+  const key = String(block.lang || '').toLowerCase();
+  const runner = scriptRunnerInfo(key);
+  const label = runner ? runner.label : (block.lang || '脚本');
+  const available = Boolean(runner && runner.available);
+  const meta = available ? '本地执行 · 服务端' : ((runner && runner.error) || '运行环境不可用');
+  const view = createBlockCard(block, index, 'script', meta);
+
+  const badge = view.head.querySelector('.badge');
+  if (badge) {
+    badge.innerHTML = '<i class="dot dot-script"></i>' + escapeHtml(label);
+  }
+
+  const copy = makeMiniButton('复制');
+  copy.addEventListener('click', function () { copyText(block.content, copy); });
+  view.actions.appendChild(copy);
+
+  const runBtn = makeMiniButton('运行', 'run');
+  if (!available) {
+    runBtn.classList.add('unavailable');
+    runBtn.title = meta;
+  }
+  view.actions.appendChild(runBtn);
+
+  view.body.appendChild(createLiveCodeEditor(block, null));
+
+  const output = document.createElement('div');
+  output.className = 'py-output';
+  output.hidden = true;
+  output.innerHTML =
+    '<div class="py-output-head"><span>输出</span><span class="py-time"></span></div>' +
+    '<pre class="py-out"></pre>';
+  view.body.appendChild(output);
+
+  const handler = async function () {
+    if (runBtn.disabled) return;
+    if (!available) {
+      toast(meta || '运行环境不可用');
+      return;
+    }
+    const outPre = output.querySelector('.py-out');
+    const timeEl = output.querySelector('.py-time');
+    runBtn.disabled = true;
+    runBtn.textContent = '运行中…';
+    output.hidden = false;
+    outPre.classList.remove('has-error');
+    outPre.textContent = '正在执行…';
+    timeEl.textContent = '';
+    const started = performance.now();
+
+    try {
+      const result = await execScript(key, block.content);
+      let text = result.stdout || '';
+      if (result.stderr) text += (text ? '\n' : '') + result.stderr;
+      if (result.error) text += (text ? '\n' : '') + result.error;
+      if (!text.trim()) text = '(无输出)';
+      outPre.textContent = text;
+      outPre.classList.toggle('has-error', Boolean(result.error || result.stderr.trim()));
+      timeEl.textContent = result.ms + ' ms';
+    } catch (err) {
+      outPre.textContent = String((err && err.message) || err);
+      outPre.classList.add('has-error');
+      timeEl.textContent = Math.round(performance.now() - started) + ' ms';
+    } finally {
+      runBtn.disabled = false;
+      runBtn.textContent = '运行';
+    }
+  };
+
+  runBtn.addEventListener('click', handler);
+  view.card.__runScript = handler;
+  return view.card;
+}
+
+function detectScriptRunners() {
+  if (!state.localServerAvailable) {
+    state.scriptRunners = {};
+    return Promise.resolve();
+  }
+  return fetch('api/scripts', { cache: 'no-store' })
+    .then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      const map = {};
+      (data.runners || []).forEach(function (runner) {
+        const entry = {
+          label: runner.label || runner.lang,
+          available: runner.available !== false,
+          error: runner.error || ''
+        };
+        [runner.lang].concat(runner.aliases || []).forEach(function (alias) {
+          if (alias) map[String(alias).toLowerCase()] = entry;
+        });
+      });
+      state.scriptRunners = map;
+    })
+    .catch(function () {
+      state.scriptRunners = {};
+    })
+    .then(function () {
+      if (editing) finishBlockEdit(false);
+      renderPreview();
+    });
+}
+
+function renderCodeCard(block, index) {
+  const view = createBlockCard(block, index, 'code', block.lang || 'text');
+  const copy = makeMiniButton('复制');
+  copy.addEventListener('click', function () { copyText(block.content, copy); });
+  view.actions.appendChild(copy);
+
+  const code = document.createElement('pre');
+  code.className = 'code-view';
+  code.textContent = block.content;
+  view.body.appendChild(code);
+  return view.card;
+}
+
+async function runAllPython() {
+  if (state.mode === 'edit') setMode('split');
+  const cards = Array.prototype.slice.call(previewEl.querySelectorAll('.block-python'));
+  if (!cards.length) { toast('文档中没有 Python 代码块'); return; }
+  btnRunAll.disabled = true;
+  btnRunAll.textContent = '运行中…';
+  try {
+    for (let i = 0; i < cards.length; i++) {
+      if (typeof cards[i].__runPython === 'function') {
+        await cards[i].__runPython();
+      }
+    }
+  } finally {
+    btnRunAll.disabled = false;
+    btnRunAll.textContent = '运行全部 Python';
+  }
+}
+
+/* ================= 模式 / 文件 / 初始化 ================= */
+function setMode(mode) {
+  if (mode === 'preview' && state.mode !== 'preview') {
+    previewSelection = { start: editor.selectionStart, end: editor.selectionEnd };
+  }
+  if (editing) finishBlockEdit(false);
+  state.mode = mode;
+  app.classList.remove('mode-edit', 'mode-split', 'mode-preview');
+  app.classList.add('mode-' + mode);
+  Array.prototype.forEach.call(document.querySelectorAll('.mode-btn'), function (btn) {
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+  try { localStorage.setItem(MODE_KEY, mode); } catch (err) { /* ignore */ }
+  if (mode !== 'edit') renderPreview();
+}
+
+function setSource(text, options) {
+  options = options || {};
+  if (editing) finishBlockEdit(false);
+  state.text = text;
+  editor.value = text;
+  editor.setSelectionRange(0, 0);
+  editor.scrollTop = 0;
+  refreshEditor();
+  if (!options.skipPreview) renderPreview();
+  if (options.focus) editor.focus();
+}
+
+function makeDocumentBlob() {
+  return new Blob([state.text], { type: 'text/markdown;charset=utf-8' });
+}
+
+async function writeToFileHandle(handle) {
+  const writable = await handle.createWritable();
+  await writable.write(makeDocumentBlob());
+  await writable.close();
+}
+
+function downloadCurrentText() {
+  const name = state.docKind === 'file' ? (state.fileName || 'note.mixed.md') : 'note.mixed.md';
+  const blob = makeDocumentBlob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  toast('已导出 ' + name);
+  return name;
+}
+
+async function saveFile() {
+  if (state.docKind === 'file' && state.fileHandle) {
+    try {
+      await writeToFileHandle(state.fileHandle);
+      state.fileName = state.fileHandle.name || state.fileName;
+      state.hasFile = true;
+      state.fileText = state.text;
+      setDocChip('file', state.fileName);
+      toast('已保存到 ' + state.fileName);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  await saveFileAs();
+}
+
+async function saveFileAs() {
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: state.docKind === 'file' ? state.fileName : 'note.mixed.md',
+        types: [{ description: '混合文档', accept: { 'text/markdown': ['.md', '.markdown'] } }]
+      });
+      await writeToFileHandle(handle);
+      state.fileHandle = handle;
+      state.fileName = handle.name || state.fileName;
+      state.hasFile = true;
+      state.fileText = state.text;
+      state.fileView = null;
+      setDocChip('file', state.fileName);
+      toast('已另存为 ' + state.fileName);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  state.fileName = downloadCurrentText();
+  state.fileHandle = null;
+  state.hasFile = true;
+  state.fileText = state.text;
+  state.fileView = null;
+  setDocChip('file', state.fileName);
+}
+
+async function openFile() {
+  if (window.showOpenFilePicker) {
+    let handles;
+    try {
+      handles = await window.showOpenFilePicker({
+        multiple: false,
+        types: [{
+          description: 'Markdown / 文本',
+          accept: { 'text/markdown': ['.md', '.markdown'], 'text/plain': ['.txt'] }
+        }]
+      });
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      fileInput.click();
+      return;
+    }
+    try {
+      const handle = handles[0];
+      if (!handle) return;
+      const file = await handle.getFile();
+      const text = (await file.text()).replace(/\r\n?/g, '\n');
+      state.fileHandle = handle;
+      state.fileName = file.name || handle.name || state.fileName;
+      state.hasFile = true;
+      state.fileText = text;
+      state.fileView = null;
+      setSource(text);
+      setDocChip('file', state.fileName);
+      toast('已打开 ' + state.fileName);
+    } catch (err) {
+      toast('打开文件失败');
+    }
+    return;
+  }
+  fileInput.click();
+}
+
+function findInsertScript(lang) {
+  const key = String(lang || '').toLowerCase();
+  for (let i = 0; i < INSERT_SCRIPT_LANGUAGES.length; i++) {
+    if (String(INSERT_SCRIPT_LANGUAGES[i].lang).toLowerCase() === key) {
+      return INSERT_SCRIPT_LANGUAGES[i];
+    }
+  }
+  return null;
+}
+
+function scriptRunnerInfo(lang) {
+  const key = String(lang || '').toLowerCase();
+  if (state.scriptRunners[key]) return state.scriptRunners[key];
+  const configured = findInsertScript(key);
+  if (configured) {
+    return {
+      label: configured.label,
+      available: false,
+      error: '未在 runtimes.json 中配置'
+    };
+  }
+  return null;
+}
+
+function renderInsertMenu() {
+  const menu = document.getElementById('insertMenu');
+  if (!menu) return;
+  const items = [
+    { type: 'python', label: 'Python 代码块', dot: 'dot-py' },
+    { type: 'html', label: 'HTML 片段', dot: 'dot-html' },
+    { type: 'svg', label: 'SVG 图表', dot: 'dot-svg' },
+    { type: 'csv', label: 'CSV 表格', dot: 'dot-csv' },
+    { type: 'markdown', label: 'Markdown 块', dot: 'dot-md' },
+    { type: 'raw', label: '原文块（不解析）', dot: 'dot-raw' },
+    { type: 'raw-inline', label: '行内原文标签', dot: 'dot-raw', hint: '<raw>' }
+  ];
+
+  let html = '';
+  items.forEach(function (item) {
+    html += '<button type="button" data-insert="' + item.type + '">' +
+      '<i class="dot ' + item.dot + '"></i>' + escapeHtml(item.label) +
+      (item.hint ? '<span class="menu-hint">' + escapeHtml(item.hint) + '</span>' : '') +
+      '</button>';
+  });
+
+  if (INSERT_SCRIPT_LANGUAGES.length) {
+    html += '<div class="insert-sep"></div><div class="insert-label">服务端脚本</div>';
+    INSERT_SCRIPT_LANGUAGES.forEach(function (item) {
+      html += '<button type="button" data-insert="script:' + escapeHtml(item.lang) + '">' +
+        '<i class="dot dot-script"></i>' + escapeHtml(item.label) + ' 脚本' +
+        '<span class="menu-hint">' + escapeHtml(item.lang) + '</span>' +
+        '</button>';
+    });
+  }
+
+  menu.innerHTML = html;
+}
+
+function buildFenceMenuHtml(header, allowInlineRaw) {
+  const items = [
+    { lang: '', label: '纯围栏（无语言）', dot: 'dot-raw' },
+    { lang: 'python', label: 'Python', dot: 'dot-py' },
+    { lang: 'html', label: 'HTML', dot: 'dot-html' },
+    { lang: 'svg', label: 'SVG 图表', dot: 'dot-svg' },
+    { lang: 'csv', label: 'CSV', dot: 'dot-csv' },
+    { lang: 'markdown', label: 'Markdown', dot: 'dot-md' },
+    { lang: 'raw', label: '原文（不解析）', dot: 'dot-raw' }
+  ];
+
+  let html = '<div class="insert-label">' + escapeHtml(header) + '</div>';
+  items.forEach(function (item) {
+    html += '<button type="button" data-fence="' + escapeHtml(item.lang) + '">' +
+      '<i class="dot ' + item.dot + '"></i>' + escapeHtml(item.label) +
+      '<span class="menu-hint">' + escapeHtml(item.lang || '```') + '</span></button>';
+  });
+
+  if (allowInlineRaw) {
+    html += '<button type="button" data-raw-inline="1"><i class="dot dot-raw"></i>行内原文标签' +
+      '<span class="menu-hint">&lt;raw&gt;</span></button>';
+  }
+
+  if (INSERT_SCRIPT_LANGUAGES.length) {
+    html += '<div class="insert-sep"></div><div class="insert-label">服务端脚本</div>';
+    INSERT_SCRIPT_LANGUAGES.forEach(function (item) {
+      html += '<button type="button" data-fence="' + escapeHtml(item.lang) + '">' +
+        '<i class="dot dot-script"></i>' + escapeHtml(item.label) +
+        '<span class="menu-hint">' + escapeHtml(item.lang) + '</span></button>';
+    });
+  }
+
+  return html;
+}
+
+function selectionAllowsInlineRaw() {
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  if (start === end) return false;
+  const blocks = parseDocument(state.text).blocks;
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i];
+    if (end <= block.startOffset || start > block.endOffset) continue;
+    if (block.type === 'python' || block.type === 'script') return false;
+  }
+  return true;
+}
+
+function renderContextFenceMenu() {
+  const menu = document.getElementById('contextMenu');
+  if (menu) menu.innerHTML = buildFenceMenuHtml('围栏选中内容', selectionAllowsInlineRaw());
+}
+
+function openFenceContextMenu(x, y) {
+  const menu = document.getElementById('contextMenu');
+  if (!menu) return;
+  renderContextFenceMenu();
+  menu.hidden = false;
+  menu.style.left = '0px';
+  menu.style.top = '0px';
+  const rect = menu.getBoundingClientRect();
+  const left = Math.max(8, Math.min(x, window.innerWidth - rect.width - 8));
+  const top = Math.max(8, Math.min(y, window.innerHeight - rect.height - 8));
+  menu.style.left = left + 'px';
+  menu.style.top = top + 'px';
+}
+
+function wrapSelectionWithFence(lang) {
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  if (start === end) {
+    toast('请先在源码中选中要加围栏的内容');
+    editor.focus();
+    return;
+  }
+
+  const selected = state.text.slice(start, end);
+  const tag = String(lang || '').trim();
+  const fence = '```';
+  let block = fence + tag + '\n' + selected;
+  if (!/\n$/.test(selected)) block += '\n';
+  block += fence;
+
+  let prefix = '';
+  let suffix = '';
+  if (start > 0 && state.text[start - 1] !== '\n') prefix = '\n';
+  if (end < state.text.length && state.text[end] !== '\n') suffix = '\n';
+
+  editor.setRangeText(prefix + block + suffix, start, end, 'end');
+  state.text = editor.value;
+  editor.focus();
+  refreshEditor();
+  renderPreview();
+  toast(tag ? '已用 ```' + tag + ' 围栏包裹选中内容' : '已用纯围栏包裹选中内容');
+}
+
+function wrapSelectionWithInlineRaw() {
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  if (start === end) {
+    toast('请先在源码中选中要包裹的内容');
+    editor.focus();
+    return;
+  }
+  const selected = state.text.slice(start, end);
+  const text = '<raw>' + selected + '</raw>';
+  editor.setRangeText(text, start, end, 'end');
+  state.text = editor.value;
+  editor.focus();
+  const caret = start + text.length;
+  editor.setSelectionRange(caret, caret);
+  refreshEditor();
+  renderPreview();
+  syncEditorScroll();
+  updateStatus();
+  toast('已添加行内原文标签');
+}
+
+function wrapEditSelectionWithRaw(ta) {
+  if (!ta) return;
+  const start = ta.selectionStart;
+  const end = ta.selectionEnd;
+  if (start === end) return;
+  const text = '<raw>' + ta.value.slice(start, end) + '</raw>';
+  ta.setRangeText(text, start, end, 'end');
+  ta.dispatchEvent(new Event('input'));
+  ta.focus();
+  ta.setSelectionRange(start + text.length, start + text.length);
+  toast('已添加行内原文标签');
+}
+
+function insertSnippet(type) {
+  const snippets = {
+    python: '```python\ndef main():\n    print("Hello, Pyodide")\n\nmain()\n```',
+    html: '```html\n<div style="padding:20px;border-radius:14px;background:linear-gradient(135deg,#0f172a,#1e293b);color:#e2e8f0;font-family:system-ui">\n  <h2 style="margin:0 0 8px">HTML 片段</h2>\n  <p style="margin:0;color:#94a3b8">这段内容在沙箱 iframe 中渲染。</p>\n</div>\n```',
+    svg: '```svg\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 140" width="100%" height="auto" font-family="ui-sans-serif,system-ui">\n  <defs>\n    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">\n      <path d="M1 1 L7 4 L1 7 Z" fill="#6b7280"/>\n    </marker>\n  </defs>\n  <rect x="20" y="46" width="120" height="48" rx="24" fill="#f3f4f6" stroke="#9ca3af"/>\n  <text x="80" y="75" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">开始</text>\n  <line x1="148" y1="70" x2="212" y2="70" stroke="#1f9a8b" stroke-width="2" marker-end="url(#arrow)"/>\n  <rect x="220" y="46" width="120" height="48" rx="8" fill="#ffffff" stroke="#d1d5db"/>\n  <text x="280" y="75" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">处理</text>\n</svg>\n```',
+    csv: '```csv\n名称,数量,单价\n示例,1,9.9\n```',
+    markdown: '```markdown\n### 小标题\n\n- 列表项\n- **强调**内容\n```',
+    raw: '```raw\n**原样显示**，`反引号` 与 # 号不会被解析\n<span>内部标签按文本显示</span>\n```'
+  };
+  if (type.indexOf('script:') === 0) {
+    const item = findInsertScript(type.slice(7));
+    if (!item) return;
+    snippets[type] = '```' + item.lang + '\n' + String(item.example || '').trim() + '\n```';
+  }
+  const snippet = snippets[type];
+  if (!snippet) return;
+
+  if (state.mode === 'preview') {
+    const insertAt = state.text.length;
+    let separation = '';
+    if (state.text && !state.text.endsWith('\n')) separation = '\n\n';
+    else if (state.text && !state.text.endsWith('\n\n')) separation = '\n';
+    const insertion = separation + snippet + '\n';
+    editor.setRangeText(insertion, insertAt, insertAt, 'end');
+    state.text = editor.value;
+    const contentStart = insertAt + separation.length + snippet.indexOf('\n') + 1;
+    refreshEditor();
+    renderPreview();
+    requestAnimationFrame(function () {
+      editor.setSelectionRange(contentStart, contentStart);
+      editor.scrollTop = editor.scrollHeight;
+      syncEditorScroll();
+      updateStatus();
+      previewScroll.scrollTop = previewScroll.scrollHeight;
+      setTimeout(function () {
+        previewScroll.scrollTop = previewScroll.scrollHeight;
+      }, 300);
+    });
+    return;
+  }
+
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  let before = '';
+  if (start > 0 && state.text[start - 1] !== '\n') before = '\n';
+  let after = '';
+  if (end < state.text.length && state.text[end] !== '\n') after = '\n';
+
+  const insertion = before + snippet + after;
+  editor.setRangeText(insertion, start, end, 'end');
+  state.text = editor.value;
+  refreshEditor();
+  setMode('split');
+  renderPreview();
+
+  const contentStart = start + before.length + snippet.indexOf('\n') + 1;
+  requestAnimationFrame(function () {
+    editor.focus();
+    editor.setSelectionRange(contentStart, contentStart);
+    const line = state.text.slice(0, contentStart).split('\n').length;
+    editor.scrollTop = Math.max(0, (line - 14) * 22);
+    syncEditorScroll();
+    updateStatus();
+    const target = state.blocks.findIndex(function (block) {
+      return contentStart >= block.start && contentStart <= block.end;
+    });
+    if (target >= 0) {
+      const card = previewEl.querySelector('[data-index="' + target + '"]');
+      if (card) card.scrollIntoView({ block: 'center' });
+    }
+  });
+}
+
+function insertRawInlineTag() {
+  if (state.mode === 'preview') {
+    const mapped = getPreviewRawTarget();
+    let start;
+    let end;
+    if (mapped) {
+      start = mapped.start;
+      end = mapped.end;
+    } else {
+      const sel = previewSelection || { start: editor.selectionStart, end: editor.selectionEnd };
+      start = Math.max(0, Math.min(sel.start, state.text.length));
+      end = Math.max(start, Math.min(sel.end, state.text.length));
+    }
+    const selected = state.text.slice(start, end);
+    const open = '<raw>';
+    const close = '</raw>';
+    const text = selected ? open + selected + close : open + close;
+    const caret = selected ? start + text.length : start + open.length;
+
+    editor.setRangeText(text, start, end, 'end');
+    state.text = editor.value;
+    editor.setSelectionRange(caret, caret);
+    previewSelection = { start: caret, end: caret };
+    refreshEditor();
+    renderPreview();
+    updateStatus();
+    requestAnimationFrame(function () {
+      const target = state.blocks.findIndex(function (block) {
+        return caret >= block.startOffset && caret <= block.endOffset;
+      });
+      if (target >= 0) {
+        const card = previewEl.querySelector('[data-index="' + target + '"]');
+        if (card) card.scrollIntoView({ block: 'center' });
+      }
+    });
+    toast(selected ? '已用行内原文标签包裹选中内容' : '已在光标位置插入行内原文标签');
+    return;
+  }
+
+  editor.focus();
+
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  const selected = editor.value.slice(start, end);
+  const open = '<raw>';
+  const close = '</raw>';
+  const text = selected ? open + selected + close : open + close;
+  const caret = selected ? start + text.length : start + open.length;
+
+  let inserted = false;
+  try {
+    inserted = document.execCommand('insertText', false, text);
+  } catch (err) {
+    inserted = false;
+  }
+  if (!inserted) {
+    editor.setRangeText(text, start, end, 'end');
+    editor.dispatchEvent(new Event('input'));
+  }
+
+  editor.setSelectionRange(caret, caret);
+  const lineTop = (editor.value.slice(0, caret).split('\n').length - 1) * 22;
+  if (lineTop < editor.scrollTop) {
+    editor.scrollTop = Math.max(0, lineTop - 44);
+  } else if (lineTop + 22 > editor.scrollTop + editor.clientHeight - 16) {
+    editor.scrollTop = lineTop - editor.clientHeight + 66;
+  }
+  syncEditorScroll();
+  updateStatus();
+}
+
+function getPreviewRawTarget() {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed) return null;
+  const text = sel.toString();
+  if (!text.trim()) return null;
+  const anchorEl = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+  const focusEl = sel.focusNode && (sel.focusNode.nodeType === 1 ? sel.focusNode : sel.focusNode.parentElement);
+  const card = anchorEl && anchorEl.closest('[data-index]');
+  if (!card || !focusEl || focusEl.closest('[data-index]') !== card) return null;
+  const index = Number(card.dataset.index);
+  const block = state.blocks[index];
+  if (!block || block.type === 'python' || block.type === 'script') return null;
+  const contentStart = block.fenced ? block.bodyStartOffset : block.startOffset;
+  let needle = text;
+  let pos = block.content.indexOf(needle);
+  if (pos < 0) {
+    needle = text.trim();
+    pos = needle ? block.content.indexOf(needle) : -1;
+  }
+  if (pos < 0) return null;
+  return { start: contentStart + pos, end: contentStart + pos + needle.length };
+}
+
+function wrapPreviewRaw(target) {
+  if (!target) return;
+  const selected = state.text.slice(target.start, target.end);
+  const text = '<raw>' + selected + '</raw>';
+  const caret = target.start + text.length;
+  editor.setRangeText(text, target.start, target.end, 'end');
+  state.text = editor.value;
+  editor.setSelectionRange(caret, caret);
+  previewSelection = { start: caret, end: caret };
+  refreshEditor();
+  renderPreview();
+  updateStatus();
+  toast('已添加行内原文标签');
+}
+
+/* ================= 事件绑定 ================= */
+
+function bindEvents() {
+  const insertMenu = document.getElementById('insertMenu');
+  const btnInsert = document.getElementById('btnInsert');
+  const contextMenu = document.getElementById('contextMenu');
+
+  Array.prototype.forEach.call(document.querySelectorAll('.mode-btn'), function (btn) {
+    btn.addEventListener('click', function () { setMode(btn.dataset.mode); });
+  });
+
+  docChip.addEventListener('click', handleDocChipClick);
+  pyRuntimeSelect.addEventListener('change', handlePyRuntimeChange);
+  pyPath.addEventListener('click', function () {
+    if (state.pyRuntime === 'local') openPyPathModal();
+  });
+  pyPathSave.addEventListener('click', savePyPath);
+  pyPathCancel.addEventListener('click', closePyPathModal);
+  pyModalMask.addEventListener('click', closePyPathModal);
+  pyPathInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      savePyPath();
+    }
+  });
+
+  btnInsert.addEventListener('click', function (event) {
+    event.stopPropagation();
+    insertMenu.hidden = !insertMenu.hidden;
+    contextMenu.hidden = true;
+  });
+  insertMenu.addEventListener('click', function (event) {
+    const target = event.target.closest('[data-insert]');
+    if (!target) return;
+    insertMenu.hidden = true;
+    if (target.dataset.insert === 'raw-inline') {
+      insertRawInlineTag();
+      return;
+    }
+    insertSnippet(target.dataset.insert);
+  });
+  contextMenu.addEventListener('click', function (event) {
+    const editRaw = event.target.closest('[data-edit-raw]');
+    if (editRaw) {
+      contextMenu.hidden = true;
+      wrapEditSelectionWithRaw(editRawTarget);
+      editRawTarget = null;
+      return;
+    }
+    const previewRaw = event.target.closest('[data-preview-raw]');
+    if (previewRaw && previewRawTarget) {
+      contextMenu.hidden = true;
+      wrapPreviewRaw(previewRawTarget);
+      previewRawTarget = null;
+      return;
+    }
+    const inlineRaw = event.target.closest('[data-raw-inline]');
+    if (inlineRaw) {
+      contextMenu.hidden = true;
+      wrapSelectionWithInlineRaw();
+      return;
+    }
+    const target = event.target.closest('[data-fence]');
+    if (!target) return;
+    contextMenu.hidden = true;
+    wrapSelectionWithFence(target.dataset.fence || '');
+  });
+  previewScroll.addEventListener('contextmenu', function (event) {
+    const target = getPreviewRawTarget();
+    if (!target) return;
+    event.preventDefault();
+    previewRawTarget = target;
+    contextMenu.innerHTML =
+      '<div class="insert-label">选中内容</div>' +
+      '<button type="button" data-preview-raw="1"><i class="dot dot-raw"></i>行内原文标签' +
+      '<span class="menu-hint">&lt;raw&gt;</span></button>';
+    contextMenu.hidden = false;
+    contextMenu.style.left = '0px';
+    contextMenu.style.top = '0px';
+    const rect = contextMenu.getBoundingClientRect();
+    contextMenu.style.left = Math.max(8, Math.min(event.clientX, window.innerWidth - rect.width - 8)) + 'px';
+    contextMenu.style.top = Math.max(8, Math.min(event.clientY, window.innerHeight - rect.height - 8)) + 'px';
+  });
+  document.addEventListener('click', function () {
+    insertMenu.hidden = true;
+    contextMenu.hidden = true;
+  });
+
+  document.getElementById('btnSave').addEventListener('click', saveFile);
+  document.getElementById('btnSaveAs').addEventListener('click', saveFileAs);
+  document.getElementById('btnOpen').addEventListener('click', openFile);
+  btnRunAll.addEventListener('click', runAllPython);
+
+  fileInput.addEventListener('change', async function () {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    try {
+      const text = (await file.text()).replace(/\r\n?/g, '\n');
+      state.fileHandle = null;
+      state.fileName = file.name;
+      state.hasFile = true;
+      state.fileText = text;
+      state.fileView = null;
+      setSource(text);
+      setDocChip('file', state.fileName);
+      toast('已打开 ' + file.name);
+    } catch (err) {
+      toast('打开文件失败');
+    } finally {
+      fileInput.value = '';
+    }
+  });
+
+  editor.addEventListener('input', function () {
+    contextMenu.hidden = true;
+    if (editing) finishBlockEdit(false);
+    state.text = editor.value;
+    refreshEditor();
+    schedulePreview();
+  });
+  editor.addEventListener('scroll', syncEditorScroll);
+  editor.addEventListener('scroll', function () { contextMenu.hidden = true; });
+  editor.addEventListener('contextmenu', function (event) {
+    insertMenu.hidden = true;
+    if (editor.selectionStart === editor.selectionEnd) {
+      contextMenu.hidden = true;
+      return;
+    }
+    event.preventDefault();
+    openFenceContextMenu(event.clientX, event.clientY);
+  });
+  window.addEventListener('resize', function () { contextMenu.hidden = true; });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') contextMenu.hidden = true;
+  });
+  editor.addEventListener('click', updateStatus);
+  editor.addEventListener('keyup', updateStatus);
+  editor.addEventListener('focus', updateStatus);
+  editor.addEventListener('keydown', function (event) {
+    if (event.key === 'Tab') {
+      if (event.shiftKey) handleOutdent(event);
+      else handleTab(event);
+      return;
+    }
+    if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.isComposing) {
+      handleEnter(event);
+    }
+  });
+
+  document.addEventListener('selectionchange', function () {
+    if (document.activeElement === editor) updateStatus();
+  });
+
+  document.addEventListener('keydown', function (event) {
+    const mod = event.ctrlKey || event.metaKey;
+    if (mod && event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      if (VSCODE) {
+        if (window.__vscodeApi) {
+          window.__vscodeApi.postMessage({ type: 'edit', text: state.text });
+          window.__vscodeApi.postMessage({ type: 'save' });
+        }
+        return;
+      }
+      saveFile();
+    } else if (mod && event.key === 'Enter') {
+      event.preventDefault();
+      runAllPython();
+    } else if (event.key === 'Escape') {
+      insertMenu.hidden = true;
+      if (!pyModal.hidden) closePyPathModal();
+    }
+  });
+
+  window.addEventListener('message', function (event) {
+    const data = event.data;
+    if (!data) return;
+    if (VSCODE && (data.type === 'init' || data.type === 'setText')) {
+      vscodeSetText(String(data.text == null ? '' : data.text));
+    }
+  });
+
+  window.addEventListener('message', function (event) {
+    const data = event.data;
+    if (!data || data.__mixedHeight !== true || !data.id) return;
+    const frame = previewEl.querySelector('iframe[data-frame-id="' + data.id + '"]');
+    if (!frame) return;
+    const height = Number(data.height) || 120;
+    frame.style.height = Math.max(80, Math.min(2400, height)) + 'px';
+  });
+}
+
+function getSampleText() {
+  const sample = document.getElementById('sample-doc');
+  return (sample ? sample.textContent : '')
+    .replace(/^\n+/, '')
+    .replace(/\s+$/, '') + '\n';
+}
+
+function switchToSample() {
+  state.fileText = state.text;
+  state.fileView = {
+    editorScroll: editor.scrollTop,
+    previewScroll: previewScroll.scrollTop,
+    selStart: editor.selectionStart,
+    selEnd: editor.selectionEnd
+  };
+  setSource(getSampleText().replace(/\r\n?/g, '\n'));
+  previewScroll.scrollTop = 0;
+  setDocChip('sample');
+  toast('已切换到默认示例');
+}
+
+function switchToLocalFile() {
+  if (!state.hasFile) return;
+  const view = state.fileView;
+  setSource(state.fileText || '');
+  if (view) {
+    const max = editor.value.length;
+    editor.setSelectionRange(
+      Math.min(view.selStart || 0, max),
+      Math.min(view.selEnd || 0, max)
+    );
+    editor.scrollTop = view.editorScroll || 0;
+    previewScroll.scrollTop = view.previewScroll || 0;
+    syncEditorScroll();
+    updateStatus();
+  }
+  setDocChip('file', state.fileName);
+  toast('已切回 ' + state.fileName);
+}
+
+function handleDocChipClick() {
+  if (state.docKind === 'file') {
+    switchToSample();
+    return;
+  }
+  if (state.hasFile) {
+    switchToLocalFile();
+    return;
+  }
+  openFile();
+}
+
+function scheduleVscodeEdit() {
+  if (!VSCODE || !vscodeInitialized || suppressVscodeEdit) return;
+  if (vscodeEditTimer) clearTimeout(vscodeEditTimer);
+  vscodeEditTimer = setTimeout(function () {
+    vscodeEditTimer = null;
+    if (!window.__vscodeApi) return;
+    if (lastVscodeText === state.text) return;
+    lastVscodeText = state.text;
+    window.__vscodeApi.postMessage({ type: 'edit', text: state.text });
+  }, 160);
+}
+
+function vscodeSetText(text) {
+  suppressVscodeEdit = true;
+  if (vscodeEditTimer) {
+    clearTimeout(vscodeEditTimer);
+    vscodeEditTimer = null;
+  }
+  state.text = text;
+  editor.value = text;
+  lastVscodeText = text;
+  refreshEditor();
+  renderPreview();
+  updateStatus();
+  suppressVscodeEdit = false;
+  vscodeInitialized = true;
+}
+
+function init() {
+  const initialText = getSampleText().replace(/\r\n?/g, '\n');
+
+  let savedMode = 'split';
+  try { savedMode = localStorage.getItem(MODE_KEY) || 'split'; } catch (err) { savedMode = 'split'; }
+  if (['edit', 'split', 'preview'].indexOf(savedMode) === -1) savedMode = 'split';
+
+  let savedPyRuntime = 'pyodide';
+  let savedPyPath = '';
+  try {
+    savedPyRuntime = localStorage.getItem(PY_RUNTIME_KEY) || 'pyodide';
+    savedPyPath = localStorage.getItem(PY_PATH_KEY) || '';
+  } catch (err) { savedPyRuntime = 'pyodide'; savedPyPath = ''; }
+  state.pyRuntime = savedPyRuntime === 'local' ? 'local' : 'pyodide';
+  state.localPythonPath = savedPyPath;
+
+  if (VSCODE) {
+    const boot = window.__MIXED_VSCODE__ || {};
+    document.body.classList.add('vscode');
+    state.fileName = boot.fileName || state.fileName;
+    state.htmlDoc = /\.html?$/i.test(state.fileName);
+    state.fileHtmlDoc = state.htmlDoc;
+    state.pyRuntime = 'local';
+    state.localServerAvailable = true;
+    state.localPythonPath = boot.pythonPath || '';
+    state.localPyInfo = boot.pythonPath
+      ? { executable: boot.pythonPath, version: boot.pythonVersion || '' }
+      : null;
+    state.text = '';
+    editor.value = '';
+    editor.setSelectionRange(0, 0);
+    refreshEditor();
+    renderInsertMenu();
+    renderPreview();
+    setMode(savedMode);
+    updatePyRuntimeOption();
+    applyPyRuntimeUI();
+    detectLocalPython();
+    if (window.__vscodeApi) window.__vscodeApi.postMessage({ type: 'ready' });
+    return;
+  }
+
+  state.text = initialText;
+  editor.value = initialText;
+  editor.setSelectionRange(0, 0);
+  refreshEditor();
+  renderInsertMenu();
+  renderPreview();
+  setMode(savedMode);
+  setDocChip('sample');
+  updatePyRuntimeOption();
+  applyPyRuntimeUI();
+  detectLocalPython();
+}
+
+bindEvents();
+init();
+</script>
+</body>
+</html>

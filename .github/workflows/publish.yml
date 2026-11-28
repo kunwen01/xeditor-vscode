@@ -1,0 +1,70 @@
+name: Publish Extension
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - ".github/**"
+      - "README.md"
+      - "*.md"
+  workflow_dispatch:
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      VSIX_PATH: artifacts/mixed-md-editor.vsix
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install publishing tools
+        run: npm install --global @vscode/vsce@4.1.1 ovsx@1.4.0
+
+      - name: Verify publishing credentials
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          vsce verify-pat kunwen01
+          ovsx verify-pat kunwen01
+
+      - name: Package VSIX
+        run: vsce package --out "$VSIX_PATH"
+
+      - name: Publish to Visual Studio Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: vsce publish --packagePath "$VSIX_PATH"
+
+      - name: Publish to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: ovsx publish --packagePath "$VSIX_PATH"
+
+      - name: Upload VSIX artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mixed-md-editor-vsix
+          path: ${{ env.VSIX_PATH }}
+          if-no-files-found: ignore
+          retention-days: 7
