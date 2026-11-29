@@ -50,7 +50,9 @@ jobs:
         run: ovsx verify-pat kunwen01
 
       - name: Package VSIX
-        run: vsce package --out "$VSIX_PATH"
+        run: |
+          mkdir -p artifacts
+          vsce package --out "$VSIX_PATH"
 
       - name: Publish to Open VSX
         env:
