@@ -1,4 +1,4 @@
-name: Publish Extension
+name: Publish Open VSX
 
 on:
   push:
@@ -39,21 +39,13 @@ jobs:
       - name: Install publishing tools
         run: npm install --global @vscode/vsce@4.1.1 ovsx@1.4.0
 
-      - name: Verify publishing credentials
+      - name: Verify Open VSX credentials
         env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: |
-          vsce verify-pat kunwen01
-          ovsx verify-pat kunwen01
+        run: ovsx verify-pat kunwen01
 
       - name: Package VSIX
         run: vsce package --out "$VSIX_PATH"
-
-      - name: Publish to Visual Studio Marketplace
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: vsce publish --packagePath "$VSIX_PATH"
 
       - name: Publish to Open VSX
         env:
