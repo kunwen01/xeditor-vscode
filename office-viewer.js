@@ -5,7 +5,7 @@ const nodePath = require('path');
 const mammoth = require('mammoth');
 const XLSX = require('xlsx');
 
-const VIEW_TYPE = 'officeViewer.editor';
+const VIEW_TYPE = 'xeditor.office';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
@@ -124,7 +124,7 @@ function register(context) {
   );
 
   context.subscriptions.push(
-    vscode.commands.registerCommand('officeViewer.open', async (uri) => {
+    vscode.commands.registerCommand('xeditor.openOffice', async (uri) => {
       let target = uri;
       if (!target) {
         const editor = vscode.window.activeTextEditor;
@@ -137,7 +137,7 @@ function register(context) {
       try {
         await vscode.commands.executeCommand('vscode.openWith', target, VIEW_TYPE);
       } catch (err) {
-        vscode.window.showErrorMessage('无法打开 Office 查看器：' + err.message);
+        vscode.window.showErrorMessage('无法打开 xeditor Office：' + err.message);
       }
     })
   );

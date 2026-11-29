@@ -1,13 +1,13 @@
 {
   "name": "xeditor",
-  "displayName": "Xeditor",
+  "displayName": "xeditor",
   "description": "在一个文件中混排编辑 Markdown、Python、HTML、CSV、SVG 与服务端脚本，内置换编辑器预览；可直接渲染 .html 网页，并只读查看 Word / Excel 文件。",
   "version": "0.1.28",
   "publisher": "kunwen01",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kunwen01/mixed-md-editor-vscode.git"
+    "url": "git+https://github.com/kunwen01/xeditor-vscode.git"
   },
   "icon": "media/icon.png",
   "engines": {
@@ -32,10 +32,10 @@
     "workspace"
   ],
   "activationEvents": [
-    "onCustomEditor:mixedEditor.editor",
-    "onCommand:mixedEditor.open",
-    "onCustomEditor:officeViewer.editor",
-    "onCommand:officeViewer.open"
+    "onCustomEditor:xeditor.editor",
+    "onCommand:xeditor.open",
+    "onCustomEditor:xeditor.office",
+    "onCommand:xeditor.openOffice"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -47,8 +47,8 @@
   "contributes": {
     "customEditors": [
       {
-        "viewType": "mixedEditor.editor",
-        "displayName": "Xeditor",
+        "viewType": "xeditor.editor",
+        "displayName": "xeditor",
         "selector": [
           {
             "filenamePattern": "*.mix.md"
@@ -72,8 +72,8 @@
         "priority": "default"
       },
       {
-        "viewType": "officeViewer.editor",
-        "displayName": "Office Viewer",
+        "viewType": "xeditor.office",
+        "displayName": "xeditor Office",
         "selector": [
           {
             "filenamePattern": "*.docx"
@@ -90,52 +90,52 @@
     ],
     "commands": [
       {
-        "command": "mixedEditor.open",
-        "title": "使用混合编辑器打开",
-        "category": "Xeditor",
+        "command": "xeditor.open",
+        "title": "使用 xeditor 打开",
+        "category": "xeditor",
         "icon": "media/command-icon.png"
       },
       {
-        "command": "officeViewer.open",
-        "title": "使用 Office 查看器打开",
-        "category": "Office Viewer"
+        "command": "xeditor.openOffice",
+        "title": "使用 xeditor Office 打开",
+        "category": "xeditor"
       }
     ],
     "menus": {
       "editor/title": [
         {
-          "command": "mixedEditor.open",
+          "command": "xeditor.open",
           "when": "resourceLangId == markdown || resourceExtname =~ /^\\.html?$/",
           "group": "navigation"
         },
         {
-          "command": "officeViewer.open",
+          "command": "xeditor.openOffice",
           "when": "resourceExtname =~ /\\.(docx|xlsx|xls)$/",
           "group": "navigation"
         }
       ],
       "explorer/context": [
         {
-          "command": "mixedEditor.open",
+          "command": "xeditor.open",
           "when": "resourceLangId == markdown || resourceExtname =~ /^\\.html?$/",
           "group": "navigation"
         },
         {
-          "command": "officeViewer.open",
+          "command": "xeditor.openOffice",
           "when": "resourceExtname =~ /\\.(docx|xlsx|xls)$/",
           "group": "navigation"
         }
       ]
     },
     "configuration": {
-      "title": "Xeditor",
+      "title": "xeditor",
       "properties": {
-        "mixedEditor.pythonPath": {
+        "xeditor.pythonPath": {
           "type": "string",
           "default": "",
           "description": "本地 python.exe 的完整路径。留空时自动查找 python / python3 / py。"
         },
-        "mixedEditor.runtimesFile": {
+        "xeditor.runtimesFile": {
           "type": "string",
           "default": "",
           "description": "脚本运行时配置文件路径。留空时优先使用工作区根目录的 runtimes.json，否则使用扩展内置配置。"

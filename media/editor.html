@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IDE_ · 混合文档编辑器</title>
+<title>xeditor · 混合文档编辑器</title>
 <style>
 :root{
   color-scheme: dark;
@@ -808,7 +808,7 @@ body.vscode .py-runtime{display:none !important}
   <div class="modal-mask" id="pyModalMask"></div>
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pyModalTitle">
     <h3 class="modal-title" id="pyModalTitle">本地 Python 环境</h3>
-    <p class="modal-desc">填写本机 <code>python.exe</code> 的完整路径，或设置 <code>mixedEditor.pythonPath</code>。</p>
+    <p class="modal-desc">填写本机 <code>python.exe</code> 的完整路径，或设置 <code>xeditor.pythonPath</code>。</p>
     <input type="text" class="modal-input" id="pyPathInput" placeholder="C:\Python311\python.exe" spellcheck="false" autocomplete="off">
     <p class="modal-status" id="pyPathStatus"></p>
     <div class="modal-actions">
@@ -2453,7 +2453,7 @@ function updatePyRuntimeOption() {
       ? '服务默认 Python: ' + state.serverPython.executable
       : '本地 Python 可用';
   } else {
-    pyRuntimeSelect.title = '未检测到本地服务：在 IDE_ 目录运行 python server.py';
+    pyRuntimeSelect.title = '未检测到本地服务：在 xeditor 目录运行 python server.py';
   }
 }
 
@@ -2527,7 +2527,7 @@ async function detectLocalPython() {
   }
   applyPyRuntimeUI();
   if (VSCODE && state.pyRuntime === 'local' && !state.localPyInfo) {
-    setPyStatus('error', '未找到 Python，请设置 mixedEditor.pythonPath');
+    setPyStatus('error', '未找到 Python，请设置 xeditor.pythonPath');
   }
   detectScriptRunners();
 }
@@ -2562,7 +2562,7 @@ function applyPyRuntimeUI() {
 
 async function execLocalPython(code) {
   if (!state.localServerAvailable) {
-    throw new Error(VSCODE ? '扩展进程不可用' : '本地服务未启动：请在 IDE_ 目录运行 python server.py');
+    throw new Error(VSCODE ? '扩展进程不可用' : '本地服务未启动：请在 xeditor 目录运行 python server.py');
   }
   if (!state.localPythonPath) {
     throw new Error('请先设置本地 python.exe 路径');
@@ -2622,7 +2622,7 @@ function openPyPathModal(errorText) {
   } else {
     pyPathStatus.textContent = VSCODE
       ? '扩展进程未响应，请重试'
-      : '未检测到本地服务，请先在 IDE_ 目录运行 python server.py';
+      : '未检测到本地服务，请先在 xeditor 目录运行 python server.py';
     pyPathStatus.className = 'modal-status error';
   }
   pyModal.hidden = false;
@@ -2693,7 +2693,7 @@ async function handlePyRuntimeChange() {
   }
   if (!state.localServerAvailable) {
     pyRuntimeSelect.value = state.pyRuntime;
-    toast('未检测到本地服务：请在 IDE_ 目录运行 python server.py');
+    toast('未检测到本地服务：请在 xeditor 目录运行 python server.py');
     return;
   }
   if (!state.localPythonPath) {
@@ -2789,7 +2789,7 @@ function renderPythonCard(block, index) {
 
 async function execScript(lang, code) {
   if (!state.localServerAvailable) {
-    throw new Error(VSCODE ? '扩展进程不可用' : '本地服务未启动：请在 IDE_ 目录运行 python server.py');
+    throw new Error(VSCODE ? '扩展进程不可用' : '本地服务未启动：请在 xeditor 目录运行 python server.py');
   }
   const controller = new AbortController();
   const timer = setTimeout(function () { controller.abort(); }, 120000);

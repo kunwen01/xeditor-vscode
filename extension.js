@@ -6,7 +6,7 @@ const os = require('os');
 const nodePath = require('path');
 const runner = require('./runner');
 
-const VIEW_TYPE = 'mixedEditor.editor';
+const VIEW_TYPE = 'xeditor.editor';
 
 function normalizeText(text) {
   return String(text == null ? '' : text).replace(/\r\n?/g, '\n');
@@ -46,7 +46,7 @@ class MixedEditorProvider {
       localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, 'media')]
     };
 
-    const setting = vscode.workspace.getConfiguration('mixedEditor');
+    const setting = vscode.workspace.getConfiguration('xeditor');
     const configuredPython = setting.get('pythonPath') || '';
     const resolved = await runner.resolvePython(configuredPython);
 
@@ -78,7 +78,7 @@ class MixedEditorProvider {
         );
         await vscode.workspace.applyEdit(edit);
       } catch (err) {
-        console.error('[mixedEditor] 应用编辑失败', err);
+        console.error('[xeditor] 应用编辑失败', err);
       } finally {
         applying = false;
       }
@@ -126,7 +126,7 @@ class MixedEditorProvider {
         }
       })();
       const route = String(message.path || '').replace(/^\.?\//, '');
-      const config = vscode.workspace.getConfiguration('mixedEditor');
+      const config = vscode.workspace.getConfiguration('xeditor');
       const runtimesFile = config.get('runtimesFile') || '';
       const workspaceFolder = vscode.workspace.getWorkspaceFolder(document.uri);
       const workspaceRoot = workspaceFolder ? workspaceFolder.uri.fsPath : documentDirectory(document);
@@ -256,7 +256,7 @@ function activate(context) {
   );
 
   context.subscriptions.push(
-    vscode.commands.registerCommand('mixedEditor.open', async (uri) => {
+    vscode.commands.registerCommand('xeditor.open', async (uri) => {
       let target = uri;
       if (!target) {
         const editor = vscode.window.activeTextEditor;
@@ -269,7 +269,7 @@ function activate(context) {
       try {
         await vscode.commands.executeCommand('vscode.openWith', target, VIEW_TYPE);
       } catch (err) {
-        vscode.window.showErrorMessage('无法打开混合编辑器：' + err.message);
+        vscode.window.showErrorMessage('无法打开 xeditor：' + err.message);
       }
     })
   );

@@ -164,7 +164,7 @@ async function resolvePython(preferred) {
     ok: false,
     executable: '',
     version: '',
-    error: '未找到可用的 Python，请设置 mixedEditor.pythonPath'
+    error: '未找到可用的 Python，请设置 xeditor.pythonPath'
   };
   pythonCache = { key: key, result: failed };
   return failed;
