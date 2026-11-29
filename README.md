@@ -1,4 +1,6 @@
-# IDE_ 混合文档编辑器 使用文档
+# Xeditor 使用文档
+
+VS Code / Open VSX 扩展标识：`kunwen01.xeditor`
 
 在一个页面里同时编写 **Markdown**、`Python`、`HTML`、`SVG`、`CSV`、原文和 shell 脚本，并在浏览器中直接预览、编辑、运行；也可以切换到「脚本」工作区，像 IDE 一样打开本地项目文件、运行脚本和使用终端。
 

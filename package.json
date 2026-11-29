@@ -1,6 +1,6 @@
 {
-  "name": "mixed-md-editor",
-  "displayName": "Mixed Markdown Editor",
+  "name": "xeditor",
+  "displayName": "Xeditor",
   "description": "在一个文件中混排编辑 Markdown、Python、HTML、CSV、SVG 与服务端脚本，内置换编辑器预览；可直接渲染 .html 网页，并只读查看 Word / Excel 文件。",
   "version": "0.1.28",
   "publisher": "kunwen01",
@@ -48,7 +48,7 @@
     "customEditors": [
       {
         "viewType": "mixedEditor.editor",
-        "displayName": "Mixed Markdown Editor",
+        "displayName": "Xeditor",
         "selector": [
           {
             "filenamePattern": "*.mix.md"
@@ -92,7 +92,7 @@
       {
         "command": "mixedEditor.open",
         "title": "使用混合编辑器打开",
-        "category": "Mixed Editor",
+        "category": "Xeditor",
         "icon": "media/command-icon.png"
       },
       {
@@ -128,7 +128,7 @@
       ]
     },
     "configuration": {
-      "title": "Mixed Markdown Editor",
+      "title": "Xeditor",
       "properties": {
         "mixedEditor.pythonPath": {
           "type": "string",
