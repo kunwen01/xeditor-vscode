@@ -7,7 +7,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kunwen01/xeditor-vscode.git"
+    "url": "https://github.com/kunwen01/xeditor-vscode.git"
   },
   "icon": "media/icon.png",
   "engines": {

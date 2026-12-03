@@ -16,6 +16,7 @@ concurrency:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   publish:
@@ -58,32 +59,40 @@ jobs:
       - name: Preflight namespace verification and version
         id: preflight
         run: |
+          skip=false
           echo "Checking Open VSX namespace '$EXT_NAMESPACE' ..."
           ns_json=$(curl -fsSL --retry 3 --retry-delay 2 --max-time 30 "https://open-vsx.org/api/$EXT_NAMESPACE" 2>/dev/null) || ns_json=""
           if [ -z "$ns_json" ]; then
-            echo "::warning::Open VSX API is unreachable; skipping namespace preflight. The publish step will report any registry error."
+            echo "::warning::Open VSX API is unreachable; skipping the Open VSX publish step. The VS Code Marketplace publish is unaffected."
+            skip=true
           else
             verified=$(node -e 'let d={};try{d=JSON.parse(process.argv[1])}catch(e){};process.stdout.write(String(d.verified===true))' "$ns_json")
             if [ "$verified" != "true" ]; then
-              echo "::error::Namespace '$EXT_NAMESPACE' is not verified on Open VSX. Published versions are quarantined, invisible, and republishing the same version fails."
-              echo "::error::Claim ownership first: https://github.com/EclipseFdn/open-vsx.org/issues/new/choose (template: Claim namespace ownership)"
-              echo "::error::Docs: https://github.com/EclipseFdn/open-vsx.org/wiki/Managing-Namespaces"
-              exit 1
+              echo "::warning::Namespace '$EXT_NAMESPACE' is not verified on Open VSX; skipping the Open VSX publish step. Published versions stay quarantined until ownership is claimed."
+              echo "::warning::Claim ownership: https://github.com/EclipseFdn/open-vsx.org/issues/16608"
+              skip=true
+            else
+              echo "Namespace '$EXT_NAMESPACE' is verified."
             fi
-            echo "Namespace '$EXT_NAMESPACE' is verified."
           fi
-          status=$(curl -s --retry 2 --max-time 30 -o /tmp/extension-version.json -w '%{http_code}' "https://open-vsx.org/api/$EXT_NAMESPACE/$EXT_NAME/$EXT_VERSION" 2>/dev/null) || status="000"
-          if [ "$status" = "200" ]; then
-            echo "::warning::Version $EXT_VERSION of $EXT_NAMESPACE.$EXT_NAME is already published. Skipping publish; bump 'version' in package.json before the next release."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Version $EXT_VERSION is available for publishing (HTTP $status)."
+          if [ "$skip" != "true" ]; then
+            status=$(curl -s --retry 2 --max-time 30 -o /tmp/extension-version.json -w '%{http_code}' "https://open-vsx.org/api/$EXT_NAMESPACE/$EXT_NAME/$EXT_VERSION" 2>/dev/null) || status="000"
+            if [ "$status" = "200" ]; then
+              echo "::warning::Version $EXT_VERSION of $EXT_NAMESPACE.$EXT_NAME is already published. Skipping publish; bump 'version' in package.json before the next release."
+              skip=true
+            else
+              echo "Version $EXT_VERSION is available for publishing (HTTP $status)."
+            fi
           fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
 
       - name: Package VSIX
         run: |
           mkdir -p artifacts
           vsce package --out "$VSIX_PATH"
+
+      - name: Publish to VS Code Marketplace
+        run: vsce publish --oidc --packagePath "$VSIX_PATH" --skip-duplicate
 
       - name: Publish to Open VSX
         if: steps.preflight.outputs.skip != 'true'
