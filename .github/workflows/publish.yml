@@ -61,7 +61,7 @@ jobs:
         run: |
           skip=false
           echo "Checking Open VSX namespace '$EXT_NAMESPACE' ..."
-          ns_json=$(curl -fsSL --retry 3 --retry-delay 2 --max-time 30 "https://open-vsx.org/api/$EXT_NAMESPACE" 2>/dev/null) || ns_json=""
+          ns_json=$(curl -fsSL --retry 3 --retry-delay 2 --max-time 30 -H "Cache-Control: no-cache" -H "Pragma: no-cache" "https://open-vsx.org/api/$EXT_NAMESPACE?cb=$(date +%s)" 2>/dev/null) || ns_json=""
           if [ -z "$ns_json" ]; then
             echo "::warning::Open VSX API is unreachable; skipping the Open VSX publish step. The VS Code Marketplace publish is unaffected."
             skip=true
@@ -76,7 +76,7 @@ jobs:
             fi
           fi
           if [ "$skip" != "true" ]; then
-            status=$(curl -s --retry 2 --max-time 30 -o /tmp/extension-version.json -w '%{http_code}' "https://open-vsx.org/api/$EXT_NAMESPACE/$EXT_NAME/$EXT_VERSION" 2>/dev/null) || status="000"
+            status=$(curl -s --retry 2 --max-time 30 -H "Cache-Control: no-cache" -o /tmp/extension-version.json -w '%{http_code}' "https://open-vsx.org/api/$EXT_NAMESPACE/$EXT_NAME/$EXT_VERSION?cb=$(date +%s)" 2>/dev/null) || status="000"
             if [ "$status" = "200" ]; then
               echo "::warning::Version $EXT_VERSION of $EXT_NAMESPACE.$EXT_NAME is already published. Skipping publish; bump 'version' in package.json before the next release."
               skip=true
