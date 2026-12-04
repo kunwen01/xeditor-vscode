@@ -1,5 +1,13 @@
 # xeditor 使用文档
 
+> ### 两个核心亮点
+>
+> **1. 直接用本地 Python 运行文档里的代码**
+> 在 VS Code / Open VSX 中打开混合文档，Python 代码块交给本机 Python 解释器执行，运行结果直接显示在块内。
+>
+> **2. 各种文档与脚本混编，编辑与预览同屏**
+> Markdown、HTML、SVG、CSV、原文、服务端脚本（Bash / PowerShell / CMD / Node.js）写在同一个文件里，左侧源码、右侧实时预览，插图、表格、脚本运行都在这一个页面完成。
+
 VS Code / Open VSX 扩展标识：`kunwen01.xeditor`
 
 在一个页面里同时编写 **Markdown**、`Python`、`HTML`、`SVG`、`CSV`、原文和 shell 脚本，并在浏览器中直接预览、编辑、运行；也可以切换到「脚本」工作区，像 IDE 一样打开本地项目文件、运行脚本和使用终端。
