@@ -2,7 +2,7 @@
   "name": "xeditor",
   "displayName": "xeditor",
   "description": "在一个文件中混排编辑 Markdown、Python、HTML、CSV、SVG 与服务端脚本，内置换编辑器预览；可直接渲染 .html 网页，并只读查看 Word / Excel 文件。",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "publisher": "kunwen01",
   "license": "MIT",
   "repository": {

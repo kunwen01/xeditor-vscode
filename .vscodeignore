@@ -1,4 +1,70 @@
 .vscode/**
 .github/**
 .gitignore
+package-lock.json
 *.vsix
+
+# 通用噪音：sourcemap、类型声明、文档、测试
+**/*.map
+**/*.ts
+node_modules/**/*.md
+node_modules/**/*.markdown
+node_modules/**/README*
+node_modules/**/CHANGELOG*
+node_modules/**/CHANGES*
+node_modules/**/NEWS
+node_modules/**/HISTORY*
+node_modules/**/test/**
+node_modules/**/tests/**
+node_modules/**/__tests__/**
+node_modules/**/spec/**
+node_modules/**/docs/**
+node_modules/**/examples/**
+node_modules/**/example/**
+node_modules/**/benchmark/**
+node_modules/**/coverage/**
+node_modules/**/.github/**
+node_modules/**/.travis.yml
+node_modules/**/.eslintrc*
+node_modules/**/.editorconfig
+node_modules/**/.codeclimate.yml
+node_modules/**/tsconfig.json
+node_modules/**/tslint.json
+node_modules/**/Makefile
+node_modules/**/.npmignore
+node_modules/**/bower.json
+node_modules/**/*.png
+node_modules/**/*.docx
+
+# xlsx：CJS 入口 xlsx.js 只额外需要 dist/cpexcel.js
+node_modules/xlsx/dist/**
+!node_modules/xlsx/dist/cpexcel.js
+node_modules/xlsx/xlsx.mjs
+node_modules/xlsx/types/**
+node_modules/xlsx/bin/**
+
+# codepage：cputils.js 只依赖 cptable.js
+node_modules/codepage/bits/**
+node_modules/codepage/dist/**
+node_modules/codepage/types/**
+
+# mammoth：只用 lib 下的服务端实现
+node_modules/mammoth/mammoth.browser.js
+node_modules/mammoth/mammoth.browser.min.js
+node_modules/mammoth/bin/**
+
+# underscore：node 条件入口为 underscore-node.cjs -> underscore-node-f.cjs（自包含），其余构建产物不需要
+node_modules/underscore/amd/**
+node_modules/underscore/cjs/**
+node_modules/underscore/modules/**
+node_modules/underscore/underscore.js
+node_modules/underscore/underscore-min.js
+node_modules/underscore/underscore-esm.js
+node_modules/underscore/underscore-esm-min.js
+node_modules/underscore/underscore-node.mjs
+node_modules/underscore/underscore-umd-min.js
+
+# jszip / pako：只用 lib 实现
+node_modules/jszip/dist/**
+node_modules/jszip/vendor/**
+node_modules/pako/dist/**

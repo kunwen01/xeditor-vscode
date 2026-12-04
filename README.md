@@ -140,7 +140,7 @@ xeditor/
 
 - **插入文档**（一级直接展示）：Python 代码块、HTML 片段、CSV 表格、Markdown 块、原文块、行内原文标签
 - **插入服务端脚本**（悬浮二级菜单）：由 `INSERT_SCRIPT_LANGUAGES` 配置的 Bash、PowerShell、CMD、Node.js 等脚本
-- **插入流程图**（悬浮二级菜单）：SVG 流程图
+- **插入流程图**（悬浮二级菜单）：Mermaid 流程图、SVG 流程图
 
 - **预览模式**：无论光标位置，固定追加到文档末尾，并滚动到底部
 - **编辑模式**：在当前光标位置插入；有选区时替换选区
@@ -154,7 +154,7 @@ xeditor/
 | --- | --- | --- | --- | --- |
 | Python | 支持 | 支持 | 代码区直接编辑 | 支持 |
 | 服务端脚本 | 支持 | 运行环境可用时支持 | 代码区直接编辑 | 支持 |
-| HTML / SVG / CSV / Markdown 围栏 | 支持 | — | 「编辑」按钮 | 支持 |
+| HTML / SVG / CSV / Markdown / Mermaid 围栏 | 支持 | — | 「编辑」按钮 | 支持 |
 | 原文块 `raw` | 支持 | — | — | 支持 |
 | 普通 Markdown 文本 | — | — | 预览中内联编辑 | — |
 
@@ -162,7 +162,7 @@ xeditor/
 
 - 删除按钮只在预览模式显示，第一次点击变为「确认删除」，3 秒内再次点击才会删除
 - Python / 脚本代码区在语法高亮状态下可直接编辑，输入即写回源码
-- HTML / SVG / CSV / Markdown 通过卡片上的「编辑」按钮切换预览与编辑
+- HTML / SVG / CSV / Markdown / Mermaid 通过卡片上的「编辑」按钮切换预览与编辑
 - 块内修改会立即写回源码，无需切换整体模式
 - 原文块不支持块内编辑，请在源码中修改
 
@@ -170,7 +170,7 @@ xeditor/
 
 在源码中选中内容后点击鼠标右键，可直接选择围栏语言包裹选区：
 
-- 纯围栏、Python、HTML、SVG、CSV、Markdown、原文
+- 纯围栏、Python、HTML、SVG、CSV、Markdown、Mermaid、原文
 - Bash / PowerShell / CMD / Node
 - 菜单底部提供「行内原文标签」
 

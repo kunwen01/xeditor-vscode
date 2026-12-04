@@ -183,6 +183,7 @@ button{font-family:inherit}
 .dot-csv{background:var(--csv)}
 .dot-md{background:var(--md)}
 .dot-svg{background:#c084fc}
+.dot-mermaid{background:#ff7ab2}
 .dot-raw{background:#94a3b8}
 .dot-script{background:#38bdf8}
 
@@ -583,6 +584,30 @@ button{font-family:inherit}
 .html-frame{display:block;width:100%;min-height:100px;border:0;background:#fff}
 .doc.doc-html{max-width:none;height:100%;padding:12px 14px 14px}
 .html-doc-frame{height:100%;min-height:0;border:1px solid var(--border);border-radius:10px;background:#fff}
+
+/* 流程图（Mermaid） */
+.diagram-canvas{
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  min-height:90px;
+  padding:16px;
+  overflow:auto;
+  background:#fff;
+}
+.diagram-canvas svg{display:block;max-width:100%;height:auto}
+.diagram-status{
+  width:100%;
+  padding:18px 16px;
+  background:#fff;
+  color:#64748b;
+  font-family:var(--mono);
+  font-size:12.5px;
+  line-height:1.7;
+  white-space:pre-wrap;
+  word-break:break-word;
+}
+.diagram-status.error{color:#b91c1c}
 
 /* 原样输出 */
 .raw-view{
@@ -1360,6 +1385,7 @@ function normalizeLang(lang) {
   if (lang === 'svg') return 'svg';
   if (lang === 'csv' || lang === 'tsv') return 'csv';
   if (lang === 'markdown' || lang === 'md') return 'markdown';
+  if (lang === 'mermaid' || lang === 'mmd') return 'mermaid';
   if (lang === 'raw' || lang === 'text' || lang === 'plain' || lang === 'plaintext' || lang === 'noparse') return 'raw';
   return 'code';
 }
@@ -1883,12 +1909,13 @@ function renderBlock(block, index) {
   if (block.type === 'raw') return renderRawCard(block, index);
   if (block.type === 'script') return renderScriptCard(block, index);
   if (block.type === 'svg') return renderSvgCard(block, index);
+  if (block.type === 'mermaid') return renderMermaidCard(block, index);
   if (block.type === 'python') return renderPythonCard(block, index);
   return renderCodeCard(block, index);
 }
 
 function blockLabel(type) {
-  return { python: 'Python', html: 'HTML', svg: 'SVG 图表', csv: 'CSV', markdown: 'Markdown', raw: '原文', code: '代码' }[type] || '代码';
+  return { python: 'Python', html: 'HTML', svg: 'SVG 图表', mermaid: 'Mermaid 流程图', csv: 'CSV', markdown: 'Markdown', raw: '原文', code: '代码' }[type] || '代码';
 }
 
 function dotClass(type) {
@@ -1896,6 +1923,7 @@ function dotClass(type) {
   if (type === 'python') return 'dot-py';
   if (type === 'html') return 'dot-html';
   if (type === 'svg') return 'dot-svg';
+  if (type === 'mermaid') return 'dot-mermaid';
   if (type === 'csv') return 'dot-csv';
   if (type === 'raw') return 'dot-raw';
   return 'dot-md';
@@ -2283,6 +2311,133 @@ function renderSvgCard(block, index) {
   view.actions.appendChild(copy);
   addEditToggle(view.actions, view.card, view.body, block, index);
   view.body.appendChild(createSvgFrame(block));
+  return view.card;
+}
+
+/* ---- Mermaid ---- */
+
+const MERMAID_SRC = (window.__MIXED_VSCODE__ && window.__MIXED_VSCODE__.mermaidSrc) || '';
+const MERMAID_CDN = 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js';
+const MERMAID_CACHE_LIMIT = 30;
+const mermaidCache = new Map();
+let mermaidPromise = null;
+let mermaidInitialized = false;
+
+function mermaidAvailable() {
+  return !!(window.mermaid && typeof window.mermaid.render === 'function');
+}
+
+function initMermaid() {
+  if (mermaidInitialized) return;
+  window.mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: 'strict',
+    theme: 'default',
+    fontFamily: 'ui-sans-serif, system-ui, "Segoe UI", "Microsoft YaHei", sans-serif'
+  });
+  mermaidInitialized = true;
+}
+
+function ensureMermaid() {
+  if (mermaidAvailable()) {
+    initMermaid();
+    return Promise.resolve(window.mermaid);
+  }
+  if (mermaidPromise) return mermaidPromise;
+  const sources = [];
+  if (MERMAID_SRC) sources.push(MERMAID_SRC);
+  sources.push(MERMAID_CDN);
+  mermaidPromise = new Promise(function (resolve, reject) {
+    let index = 0;
+    function next() {
+      if (index >= sources.length) {
+        mermaidPromise = null;
+        reject(new Error('无法加载 Mermaid 渲染库'));
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = sources[index++];
+      script.async = true;
+      script.onload = function () {
+        if (!mermaidAvailable()) {
+          script.remove();
+          next();
+          return;
+        }
+        initMermaid();
+        resolve(window.mermaid);
+      };
+      script.onerror = function () {
+        script.remove();
+        next();
+      };
+      document.head.appendChild(script);
+    }
+    next();
+  });
+  return mermaidPromise;
+}
+
+function renderMermaidSvg(code) {
+  if (mermaidCache.has(code)) return Promise.resolve(mermaidCache.get(code));
+  return ensureMermaid().then(function (mermaid) {
+    const id = 'xeditor-mermaid-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+    const cleanup = function () {
+      ['d' + id, id].forEach(function (elementId) {
+        const el = document.getElementById(elementId);
+        if (el && el.tagName !== 'svg') el.remove();
+      });
+    };
+    return Promise.resolve(mermaid.render(id, code)).then(function (out) {
+      cleanup();
+      const svg = typeof out === 'string' ? out : (out && out.svg);
+      if (!svg) throw new Error('Mermaid 未返回 SVG');
+      if (mermaidCache.size >= MERMAID_CACHE_LIMIT) {
+        mermaidCache.delete(mermaidCache.keys().next().value);
+      }
+      mermaidCache.set(code, svg);
+      return svg;
+    }).catch(function (err) {
+      cleanup();
+      throw err;
+    });
+  });
+}
+
+function paintMermaid(block, view, canvas) {
+  const code = String(block.content || '').trim();
+  if (!code) {
+    canvas.className = 'diagram-status';
+    canvas.textContent = 'Mermaid 源码为空';
+    view.meta.textContent = 'Mermaid 流程图';
+    return;
+  }
+  canvas.className = 'diagram-status';
+  canvas.textContent = '正在渲染…';
+  renderMermaidSvg(code).then(function (svg) {
+    if (!canvas.isConnected) return;
+    canvas.className = 'diagram-canvas';
+    canvas.innerHTML = svg;
+    view.meta.textContent = 'Mermaid · 本地渲染';
+  }).catch(function (err) {
+    if (!canvas.isConnected) return;
+    canvas.className = 'diagram-status error';
+    canvas.textContent = 'Mermaid 渲染失败：' + String((err && err.message) || err);
+    view.meta.textContent = 'Mermaid 流程图';
+  });
+}
+
+function renderMermaidCard(block, index) {
+  const view = createBlockCard(block, index, 'mermaid', 'Mermaid 流程图');
+  const copy = makeMiniButton('复制');
+  copy.addEventListener('click', function () { copyText(block.content, copy); });
+  view.actions.appendChild(copy);
+  addEditToggle(view.actions, view.card, view.body, block, index);
+
+  const canvas = document.createElement('div');
+  canvas.className = 'diagram-canvas';
+  view.body.appendChild(canvas);
+  paintMermaid(block, view, canvas);
   return view.card;
 }
 
@@ -3186,6 +3341,8 @@ function renderInsertMenu() {
     '<button type="button" class="insert-group-trigger" aria-haspopup="menu">' +
     '<i class="dot dot-svg"></i>插入流程图<span class="group-caret">▸</span></button>' +
     '<div class="insert-group-panel">' +
+    '<button type="button" data-insert="mermaid"><i class="dot dot-mermaid"></i>Mermaid 流程图' +
+    '<span class="menu-hint">mermaid</span></button>' +
     '<button type="button" data-insert="svg"><i class="dot dot-svg"></i>SVG 流程图' +
     '<span class="menu-hint">svg</span></button>' +
     '</div></div>';
@@ -3201,6 +3358,7 @@ function buildFenceMenuHtml(header, allowInlineRaw) {
     { lang: 'svg', label: 'SVG 图表', dot: 'dot-svg' },
     { lang: 'csv', label: 'CSV', dot: 'dot-csv' },
     { lang: 'markdown', label: 'Markdown', dot: 'dot-md' },
+    { lang: 'mermaid', label: 'Mermaid 流程图', dot: 'dot-mermaid' },
     { lang: 'raw', label: '原文（不解析）', dot: 'dot-raw' }
   ];
 
@@ -3331,6 +3489,7 @@ function insertSnippet(type) {
     svg: '```svg\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 140" width="100%" height="auto" font-family="ui-sans-serif,system-ui">\n  <defs>\n    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">\n      <path d="M1 1 L7 4 L1 7 Z" fill="#6b7280"/>\n    </marker>\n  </defs>\n  <rect x="20" y="46" width="120" height="48" rx="24" fill="#f3f4f6" stroke="#9ca3af"/>\n  <text x="80" y="75" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">开始</text>\n  <line x1="148" y1="70" x2="212" y2="70" stroke="#1f9a8b" stroke-width="2" marker-end="url(#arrow)"/>\n  <rect x="220" y="46" width="120" height="48" rx="8" fill="#ffffff" stroke="#d1d5db"/>\n  <text x="280" y="75" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">处理</text>\n</svg>\n```',
     csv: '```csv\n名称,数量,单价\n示例,1,9.9\n```',
     markdown: '```markdown\n### 小标题\n\n- 列表项\n- **强调**内容\n```',
+    mermaid: '```mermaid\nflowchart TD\n    A[开始] --> B{条件判断}\n    B -- 是 --> C[处理]\n    B -- 否 --> D[结束]\n```',
     raw: '```raw\n**原样显示**，`反引号` 与 # 号不会被解析\n<span>内部标签按文本显示</span>\n```'
   };
   if (type.indexOf('script:') === 0) {

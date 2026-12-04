@@ -25,11 +25,12 @@ class MixedEditorProvider {
     this.context = context;
   }
 
-  buildHtml(bootstrap, logoUri) {
+  buildHtml(bootstrap, logoUri, mermaidUri) {
     const file = nodePath.join(this.context.extensionPath, 'media', 'editor.html');
     let html = fs.readFileSync(file, 'utf8');
+    const payload = Object.assign({}, bootstrap, { mermaidSrc: mermaidUri || '' });
     const injection = '<script>window.__MIXED_VSCODE__ = ' +
-      JSON.stringify(bootstrap).replace(/</g, '\\u003c') + ';</script>';
+      JSON.stringify(payload).replace(/</g, '\\u003c') + ';</script>';
     if (html.indexOf('<!-- __VSCODE_BOOTSTRAP__ -->') >= 0) {
       html = html.replace('<!-- __VSCODE_BOOTSTRAP__ -->', injection);
     } else {
@@ -53,11 +54,17 @@ class MixedEditorProvider {
     const logoUri = webview.asWebviewUri(
       vscode.Uri.joinPath(this.context.extensionUri, 'media', 'logo.png')
     ).toString();
+    const mermaidFile = nodePath.join(this.context.extensionPath, 'media', 'vendor', 'mermaid.min.js');
+    const mermaidUri = fs.existsSync(mermaidFile)
+      ? webview.asWebviewUri(
+        vscode.Uri.joinPath(this.context.extensionUri, 'media', 'vendor', 'mermaid.min.js')
+      ).toString()
+      : '';
     webview.html = this.buildHtml({
       pythonPath: resolved.ok ? resolved.executable : '',
       pythonVersion: resolved.ok ? resolved.version : '',
       fileName: nodePath.basename(document.uri.fsPath || document.fileName || '')
-    }, logoUri);
+    }, logoUri, mermaidUri);
 
     let applying = false;
     let ready = false;
