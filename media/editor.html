@@ -118,8 +118,6 @@ button{font-family:inherit}
   border-radius:10px;
   box-shadow:0 20px 60px rgba(0,0,0,.55);
   z-index:30;
-  max-height:min(70vh,520px);
-  overflow:auto;
 }
 .insert-menu[hidden]{display:none}
 .insert-label{
@@ -130,6 +128,33 @@ button{font-family:inherit}
   color:var(--dim);
 }
 .insert-sep{height:1px;margin:5px 4px;background:var(--border-soft)}
+.insert-group{position:relative}
+.insert-group-trigger .group-caret{margin-left:auto;font-size:9px;color:var(--dim);transition:transform .15s}
+.insert-group:hover .group-caret,
+.insert-group:focus-within .group-caret{transform:rotate(90deg)}
+.insert-group-panel{
+  display:none;
+  position:absolute;
+  top:-6px;
+  right:calc(100% + 6px);
+  min-width:190px;
+  padding:6px;
+  background:#141d29;
+  border:1px solid var(--border);
+  border-radius:10px;
+  box-shadow:0 20px 60px rgba(0,0,0,.55);
+  z-index:40;
+}
+.insert-group-panel::before{
+  content:'';
+  position:absolute;
+  top:0;
+  right:-8px;
+  width:8px;
+  height:100%;
+}
+.insert-group:hover>.insert-group-panel,
+.insert-group:focus-within>.insert-group-panel{display:block}
 .context-menu{position:fixed;top:0;left:0;right:auto;z-index:70;width:max-content;min-width:200px;max-width:min(320px,calc(100vw - 16px))}
 .insert-menu button{
   display:flex;
@@ -3121,33 +3146,49 @@ function scriptRunnerInfo(lang) {
 function renderInsertMenu() {
   const menu = document.getElementById('insertMenu');
   if (!menu) return;
-  const items = [
+
+  // 插入文档：一级菜单直接展示
+  const docItems = [
     { type: 'python', label: 'Python 代码块', dot: 'dot-py' },
     { type: 'html', label: 'HTML 片段', dot: 'dot-html' },
-    { type: 'svg', label: 'SVG 图表', dot: 'dot-svg' },
     { type: 'csv', label: 'CSV 表格', dot: 'dot-csv' },
     { type: 'markdown', label: 'Markdown 块', dot: 'dot-md' },
     { type: 'raw', label: '原文块（不解析）', dot: 'dot-raw' },
     { type: 'raw-inline', label: '行内原文标签', dot: 'dot-raw', hint: '<raw>' }
   ];
 
-  let html = '';
-  items.forEach(function (item) {
-    html += '<button type="button" data-insert="' + item.type + '">' +
+  function itemButton(item) {
+    return '<button type="button" data-insert="' + item.type + '">' +
       '<i class="dot ' + item.dot + '"></i>' + escapeHtml(item.label) +
       (item.hint ? '<span class="menu-hint">' + escapeHtml(item.hint) + '</span>' : '') +
       '</button>';
-  });
-
-  if (INSERT_SCRIPT_LANGUAGES.length) {
-    html += '<div class="insert-sep"></div><div class="insert-label">服务端脚本</div>';
-    INSERT_SCRIPT_LANGUAGES.forEach(function (item) {
-      html += '<button type="button" data-insert="script:' + escapeHtml(item.lang) + '">' +
-        '<i class="dot dot-script"></i>' + escapeHtml(item.label) + ' 脚本' +
-        '<span class="menu-hint">' + escapeHtml(item.lang) + '</span>' +
-        '</button>';
-    });
   }
+
+  let html = '<div class="insert-label">插入文档</div>';
+  docItems.forEach(function (item) { html += itemButton(item); });
+
+  // 插入服务端脚本：悬浮二级菜单
+  html += '<div class="insert-sep"></div>';
+  html += '<div class="insert-group">' +
+    '<button type="button" class="insert-group-trigger" aria-haspopup="menu">' +
+    '<i class="dot dot-script"></i>插入服务端脚本<span class="group-caret">▸</span></button>' +
+    '<div class="insert-group-panel">';
+  INSERT_SCRIPT_LANGUAGES.forEach(function (item) {
+    html += '<button type="button" data-insert="script:' + escapeHtml(item.lang) + '">' +
+      '<i class="dot dot-script"></i>' + escapeHtml(item.label) + ' 脚本' +
+      '<span class="menu-hint">' + escapeHtml(item.lang) + '</span>' +
+      '</button>';
+  });
+  html += '</div></div>';
+
+  // 插入流程图：悬浮二级菜单
+  html += '<div class="insert-group">' +
+    '<button type="button" class="insert-group-trigger" aria-haspopup="menu">' +
+    '<i class="dot dot-svg"></i>插入流程图<span class="group-caret">▸</span></button>' +
+    '<div class="insert-group-panel">' +
+    '<button type="button" data-insert="svg"><i class="dot dot-svg"></i>SVG 流程图' +
+    '<span class="menu-hint">svg</span></button>' +
+    '</div></div>';
 
   menu.innerHTML = html;
 }
@@ -3495,8 +3536,14 @@ function bindEvents() {
     event.stopPropagation();
     insertMenu.hidden = !insertMenu.hidden;
     contextMenu.hidden = true;
+    if (!insertMenu.hidden) renderInsertMenu();
   });
   insertMenu.addEventListener('click', function (event) {
+    const trigger = event.target.closest('.insert-group-trigger');
+    if (trigger) {
+      event.stopPropagation();
+      return;
+    }
     const target = event.target.closest('[data-insert]');
     if (!target) return;
     insertMenu.hidden = true;
