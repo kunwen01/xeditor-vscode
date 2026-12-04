@@ -98,7 +98,19 @@ jobs:
         if: steps.preflight.outputs.skip != 'true'
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: ovsx publish --packagePath "$VSIX_PATH"
+        run: |
+          set +e
+          output=$(ovsx publish --packagePath "$VSIX_PATH" 2>&1)
+          status=$?
+          echo "$output"
+          if [ $status -eq 0 ]; then
+            exit 0
+          fi
+          if echo "$output" | grep -qi "already published"; then
+            echo "::warning::Open VSX reports $EXT_VERSION as already uploaded but not yet active; treating this as success and letting activation settle."
+            exit 0
+          fi
+          exit $status
 
       - name: Upload VSIX artifact
         if: always()
