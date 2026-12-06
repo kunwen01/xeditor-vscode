@@ -6,13 +6,13 @@
 > 在 VS Code / Open VSX 中打开混合文档，Python 代码块交给本机 Python 解释器执行，运行结果直接显示在块内。
 >
 > **2. 各种文档与脚本混编，编辑与预览同屏**
-> Markdown、HTML、SVG、CSV、原文、服务端脚本（Bash / PowerShell / CMD / Node.js）写在同一个文件里，左侧源码、右侧实时预览，插图、表格、脚本运行都在这一个页面完成。
+> Markdown、HTML、SVG、CSV、原文、流程图（Mermaid / PlantUML / Graphviz / D2 / Diagrams）与服务端脚本（Bash / PowerShell / CMD / Node.js）写在同一个文件里，左侧源码、右侧实时预览，插图、表格、脚本运行都在这一个页面完成。
 
 VS Code / Open VSX 扩展标识：`kunwen01.xeditor`
 
 在一个页面里同时编写 **Markdown**、`Python`、`HTML`、`SVG`、`CSV`、原文和 shell 脚本，并在浏览器中直接预览、编辑、运行；也可以切换到「脚本」工作区，像 IDE 一样打开本地项目文件、运行脚本和使用终端。
 
-- 当前版本：`v0.1.42`（顶栏版本标识可确认页面是否为最新）
+- 当前版本：`v0.1.44`（顶栏版本标识可确认页面是否为最新）
 - 运行形态：纯静态页面 `index.html` + 可选的本地服务 `server.py`
 - 浏览器：Chrome / Edge 等现代浏览器（推荐 Chrome / Edge，以使用文件读写与 File System Access）
 
@@ -116,6 +116,11 @@ xeditor/
 | `svg` | 在白底画布中按容器宽度缩放渲染 |
 | `csv` | 自动解析为表格，支持逗号、制表符与引号 |
 | `markdown` | 显式声明的 Markdown 块 |
+| `mermaid` | Mermaid 流程图（本地渲染，失败时可改在线渲染） |
+| `plantuml` | PlantUML 图（点击「在线渲染」） |
+| `graphviz`（别名 `dot`、`gv`） | Graphviz DOT 图（本地渲染） |
+| `d2` | D2 流程图（点击「在线渲染」） |
+| `diagrams` | Python `diagrams` 库生成的架构图（本地 Python 执行） |
 | `raw`（别名 `text` / `plain`） | 原样显示，不解析 Markdown 与 HTML |
 | `bash` / `sh` / `powershell` / `ps1` / `pwsh` / `cmd` / `bat` / `node` / `js` | 服务端脚本块 |
 
@@ -138,9 +143,9 @@ xeditor/
 
 点击顶栏「插入块」，菜单分为三组：
 
-- **插入文档**（一级直接展示）：Python 代码块、HTML 片段、CSV 表格、Markdown 块、原文块、行内原文标签
+- **插入文档**（一级直接展示）：Python 代码块、HTML 片段、SVG 图表、CSV 表格、Markdown 块、原文块、行内原文标签
 - **插入服务端脚本**（悬浮二级菜单）：由 `INSERT_SCRIPT_LANGUAGES` 配置的 Bash、PowerShell、CMD、Node.js 等脚本
-- **插入流程图**（悬浮二级菜单）：Mermaid 流程图、SVG 流程图
+- **插入流程图**（悬浮二级菜单）：Mermaid、PlantUML、Graphviz、D2、Diagrams 流程图
 
 - **预览模式**：无论光标位置，固定追加到文档末尾，并滚动到底部
 - **编辑模式**：在当前光标位置插入；有选区时替换选区
@@ -154,7 +159,9 @@ xeditor/
 | --- | --- | --- | --- | --- |
 | Python | 支持 | 支持 | 代码区直接编辑 | 支持 |
 | 服务端脚本 | 支持 | 运行环境可用时支持 | 代码区直接编辑 | 支持 |
-| HTML / SVG / CSV / Markdown / Mermaid 围栏 | 支持 | — | 「编辑」按钮 | 支持 |
+| HTML / SVG / CSV / Markdown 围栏 | 支持 | — | 「编辑」按钮 | 支持 |
+| Mermaid / Graphviz 围栏 | 支持 | — | 「编辑」按钮 | 支持 |
+| PlantUML / D2 / Diagrams 围栏 | 支持 | — | 「编辑」按钮 | 支持 |
 | 原文块 `raw` | 支持 | — | — | 支持 |
 | 普通 Markdown 文本 | — | — | 预览中内联编辑 | — |
 
@@ -162,7 +169,7 @@ xeditor/
 
 - 删除按钮只在预览模式显示，第一次点击变为「确认删除」，3 秒内再次点击才会删除
 - Python / 脚本代码区在语法高亮状态下可直接编辑，输入即写回源码
-- HTML / SVG / CSV / Markdown / Mermaid 通过卡片上的「编辑」按钮切换预览与编辑
+- HTML / SVG / CSV / Markdown 与各类流程图通过卡片上的「编辑」按钮切换预览与编辑
 - 块内修改会立即写回源码，无需切换整体模式
 - 原文块不支持块内编辑，请在源码中修改
 
@@ -170,7 +177,8 @@ xeditor/
 
 在源码中选中内容后点击鼠标右键，可直接选择围栏语言包裹选区：
 
-- 纯围栏、Python、HTML、SVG、CSV、Markdown、Mermaid、原文
+- 纯围栏、Python、HTML、SVG、CSV、Markdown、原文
+- Mermaid / PlantUML / Graphviz / D2 / Diagrams 流程图
 - Bash / PowerShell / CMD / Node
 - 菜单底部提供「行内原文标签」
 
@@ -219,6 +227,24 @@ xeditor/
 
 - 支持 File System Access 的浏览器会弹出保存对话框，可选 Markdown 或 HTML 类型
 - 不支持的浏览器会直接下载文件（默认名 `note.mix.md`）
+
+### 4.9 流程图
+
+支持 `mermaid`、`plantuml`、`graphviz`（别名 `dot` / `gv`）、`d2`、`diagrams` 五种围栏，预览卡片会自动渲染图形，并提供「复制」「编辑」按钮；编辑源码后会立即写回文档并重新渲染。
+
+| 类型 | 渲染方式 |
+| --- | --- |
+| Mermaid | 优先使用扩展内置的 `media/vendor/mermaid.min.js` 本地渲染，缺失时回退到 CDN |
+| Graphviz | 优先使用扩展内置的 `media/vendor/viz-global.js`（Graphviz WASM）本地渲染，缺失时回退到 CDN |
+| PlantUML | 点击卡片上的「在线渲染」，通过公共 Kroki 服务（kroki.io）生成 SVG |
+| D2 | 点击卡片上的「在线渲染」，通过公共 Kroki 服务（kroki.io）生成 SVG |
+| Diagrams | 用 VS Code 中配置的本地 Python 执行 `diagrams` 代码并回传图片；需要该环境已安装 `diagrams` 与 Graphviz（`dot`） |
+
+说明：
+
+- 「在线渲染」只有手动点击才会执行，会把当前块的源码发送到 `https://kroki.io`；离线或涉密内容请不要点击。
+- Diagrams 使用 `xeditor.pythonPath` 指定的解释器（留空时自动查找 python / python3 / py），代码建议使用 `with Diagram("名称", show=False):`。
+- 本地渲染失败时，卡片会显示失败原因，并提供「在线渲染」作为兜底（Diagrams 除外）。
 
 ---
 
@@ -453,7 +479,7 @@ const INSERT_SCRIPT_LANGUAGES = [
 
 ### 页面不是最新版
 
-- 查看顶栏版本号，应为 `v0.1.42`
+- 查看顶栏版本号，应为 `v0.1.44`
 - 使用 `Ctrl+F5` 强制刷新
 - 通过 `server.py` 打开时，HTML 页面已设置 `no-store`，一般无需担心缓存
 
@@ -496,6 +522,13 @@ python server.py --port 8001
 - 检查 `runtimes.json` 是否配置该语言
 - 检查命令是否在 `PATH` 中，或在配置中使用绝对路径
 - PowerShell 7（`pwsh`）、Bash 未安装时会显示不可用，可改用已安装的 Shell
+
+### 流程图不显示或提示需要在线渲染
+
+- Mermaid / Graphviz 内置渲染库缺失时会回退到 CDN，离线环境需保留 `media/vendor` 下的 `mermaid.min.js`、`viz-global.js`
+- PlantUML / D2 需要在卡片上点击「在线渲染」，且本机可访问 `https://kroki.io`
+- Diagrams 需要当前 Python 已 `pip install diagrams`，且 `dot` 命令可用；可在设置中检查 `xeditor.pythonPath`
+- 在线渲染只发送当前块的源码，不会上传整份文档
 
 ### 保存变成了下载
 
